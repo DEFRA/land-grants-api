@@ -185,8 +185,10 @@ describe('@defra/land-grants-contract-schemas', () => {
 
     test('parcelSupplementsSchema requires the base action', () => {
       const request = {
+        sbi: '106284736',
         parcelId: 'SD6743-8083',
-        baseAction: { actionCode: 'CMOR1', quantity: 10, unit: 'ha' }
+        baseActionCode: 'CMOR1',
+        plannedActions: [{ actionCode: 'CMOR1', quantity: 10, unit: 'ha' }]
       }
       expect(
         contract.parcelSupplementsSchema.validate(request).error
@@ -337,9 +339,10 @@ describe('@defra/land-grants-contract-schemas', () => {
       ).toBeDefined()
     })
 
-    test('paymentCalculateTotalWMPSchema requires the total area, application and sbi', () => {
+    test('paymentCalculateTotalWMPSchema requires the total areas, application and sbi', () => {
       const request = {
         totalAreaHa: 12.5,
+        originalTotalAreaHa: 12.5,
         applicationId: 'APP-1',
         sbi: '106284736'
       }
