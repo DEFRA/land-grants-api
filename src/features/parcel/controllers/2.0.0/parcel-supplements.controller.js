@@ -10,14 +10,43 @@ import {
   parcelSupplementsSuccessResponseSchema
 } from '~/src/features/parcel/schema/2.0.0/parcel-supplements.schema.js'
 import { getDataAndValidateRequest } from '../../validation/2.0.0/parcel.validation.js'
-import { getCompatibilityMatrix } from '~/src/features/compatibility-matrix/queries/getCompatibilityMatrix.query.js'
-import { getBaseCodesBySupplement } from '~/src/features/compatibility-matrix/supplements.js'
+import { createValidationLookups } from '~/src/features/available-area/compatibilityMatrix.js'
 import { getSupplementsWithAvailability } from '../../service/2.0.0/supplements.service.js'
+import { getUnitByActionCode } from '~/src/features/common/helpers/action-unit.js'
+import {
+  getAgreements,
+  agreementsForParcel
+} from '~/src/features/agreements/repo.js'
+import { expiredActionsFilter } from '~/src/features/agreements/transformers/filters.js'
 import {
   logBusinessError,
   logInfo,
   logValidationWarn
 } from '~/src/features/common/helpers/logging/log-helpers.js'
+
+/**
+ * The current agreements on the parcel, as /parcels reads them.
+ * @param {import('@hapi/hapi').Request} request - Hapi request object
+ * @param {string} sbi - The business owning the parcel
+ * @param {LandParcelDb} parcel - The parcel
+ * @param {string} defraIdToken - The end user's Defra ID token
+ * @returns {Promise<AgreementAction[]>} The parcel's current agreements
+ */
+const getCurrentAgreements = async (request, sbi, parcel, defraIdToken) => {
+  const agreements = await getAgreements(
+    sbi,
+    [[parcel.parcel_id, parcel.sheet_id]],
+    { type: 'external', value: defraIdToken },
+    // @ts-expect-error - postgresDb
+    request.server.postgresDb,
+    request.logger
+  )
+
+  return agreementsForParcel(agreements, {
+    parcelId: parcel.parcel_id,
+    sheetId: parcel.sheet_id
+  }).filter((agreementAction) => expiredActionsFilter(agreementAction))
+}
 
 /**
  * Validate that each planned action given a base action is a supplement of it.
@@ -40,6 +69,75 @@ const validatePlannedSupplements = (plannedActions, baseCodesBySupplement) => {
 }
 
 /**
+ * The parcel and the supplements of the base action, each with its
+ * availability, or the error when the request asks for something we can't give.
+ * @param {import('@hapi/hapi').Request} request - Hapi request object
+ * @param {{sbi: string, parcelId: string, baseActionCode: string, plannedActions: PlannedAction[]}} payload - The request payload
+ * @param {string} defraIdToken - The end user's Defra ID token
+ * @param {object} context - The log context
+ * @returns {Promise<{parcel: LandParcelDb, supplements: object[]} | import('@hapi/boom').Boom>} The parcel and its supplements, or the error
+ */
+const findSupplements = async (
+  request,
+  { sbi, parcelId, baseActionCode, plannedActions },
+  defraIdToken,
+  context
+) => {
+  const validationResponse = await getDataAndValidateRequest(
+    [parcelId],
+    request
+  )
+
+  if (validationResponse.errors && validationResponse.errors.length > 0) {
+    logValidationWarn(request.logger, {
+      operation: 'Parcel supplements validation',
+      errors: validationResponse.errors,
+      context
+    })
+    return Boom.notFound(validationResponse.errors.join(', '))
+  }
+
+  const { enabledActions } = validationResponse
+
+  if (!enabledActions.some((a) => a.code === baseActionCode)) {
+    return Boom.notFound(`Base action not found: ${baseActionCode}`)
+  }
+
+  const { compatibilityCheckFn, baseCodesBySupplement } =
+    await createValidationLookups(
+      request.logger,
+      // @ts-expect-error - postgresDb
+      request.server.postgresDb
+    )
+
+  const plannedSupplementsError = validatePlannedSupplements(
+    plannedActions,
+    baseCodesBySupplement
+  )
+  if (plannedSupplementsError) {
+    return plannedSupplementsError
+  }
+
+  const [parcel] = validationResponse.parcels
+
+  const supplements = await getSupplementsWithAvailability({
+    parcel,
+    baseActionCode,
+    plannedActions,
+    enabledActions,
+    baseCodesBySupplement,
+    unitByActionCode: getUnitByActionCode(enabledActions),
+    compatibilityCheckFn,
+    // Read only when the base action has supplements to work out
+    getAgreements: () =>
+      getCurrentAgreements(request, sbi, parcel, defraIdToken),
+    request
+  })
+
+  return { parcel, supplements }
+}
+
+/**
  * ParcelSupplementsController
  * Returns the supplementary actions of a selected base action on a land parcel
  * @satisfies {Partial<ServerRoute>}
@@ -49,7 +147,7 @@ const ParcelSupplementsControllerV2 = {
     tags: ['api'],
     description: 'Get the supplementary actions for the selected base action',
     notes:
-      'Returns the supplements of the selected base action on the land parcel, each with its availability: for now, the area of the base action. Like /parcels, it reports what is available and does not judge the quantities selected: /application/validate checks those. The base action must be in plannedActions, as an area, and each planned supplement can name the base action it sits on (baseActionCode).',
+      "Returns the supplements of the selected base action on the land parcel, each with its availability: how much it could cover, given every other action selected on the parcel (the supplements among them) and the business's existing agreements, and no more than what the base action has left for it once the supplements on it have their share. Like /parcels, it reports what is available and does not judge the quantities selected: /application/validate checks those. The base action must be in plannedActions, as an area, and each planned supplement can name the base action it sits on (baseActionCode).",
     validate: {
       payload: parcelSupplementsSchema
     },
@@ -70,8 +168,11 @@ const ParcelSupplementsControllerV2 = {
    * @returns {Promise<import('@hapi/hapi').ResponseObject | import('@hapi/boom').Boom>} Supplements response
    */
   handler: async (request, h) => {
-    // @ts-expect-error - payload
-    const { parcelId, baseActionCode, plannedActions } = request.payload
+    const payload =
+      /** @type {{sbi: string, parcelId: string, baseActionCode: string, plannedActions: PlannedAction[]}} */ (
+        request.payload
+      )
+    const { parcelId, baseActionCode, plannedActions } = payload
     const context = {
       parcelId,
       baseActionCode,
@@ -87,51 +188,24 @@ const ParcelSupplementsControllerV2 = {
         context
       })
 
-      if (!request.headers['x-forwarded-authorization']) {
+      const defraIdToken = /** @type {string} */ (
+        request.headers['x-forwarded-authorization']
+      )
+      if (!defraIdToken) {
         return Boom.unauthorized('X-Forwarded-Authorization is required')
       }
 
-      const validationResponse = await getDataAndValidateRequest(
-        [parcelId],
-        request
+      const found = await findSupplements(
+        request,
+        payload,
+        defraIdToken,
+        context
       )
-
-      if (validationResponse.errors && validationResponse.errors.length > 0) {
-        logValidationWarn(request.logger, {
-          operation: 'Parcel supplements validation',
-          errors: validationResponse.errors,
-          context
-        })
-        return Boom.notFound(validationResponse.errors.join(', '))
+      if (Boom.isBoom(found)) {
+        return found
       }
 
-      const { enabledActions } = validationResponse
-
-      if (!enabledActions.some((a) => a.code === baseActionCode)) {
-        return Boom.notFound(`Base action not found: ${baseActionCode}`)
-      }
-
-      const baseCodesBySupplement = getBaseCodesBySupplement(
-        // @ts-expect-error - postgresDb
-        await getCompatibilityMatrix(request.logger, request.server.postgresDb)
-      )
-
-      const plannedSupplementsError = validatePlannedSupplements(
-        plannedActions,
-        baseCodesBySupplement
-      )
-      if (plannedSupplementsError) {
-        return plannedSupplementsError
-      }
-
-      const supplements = getSupplementsWithAvailability({
-        baseActionCode,
-        plannedActions,
-        enabledActions,
-        baseCodesBySupplement
-      })
-
-      const [parcel] = validationResponse.parcels
+      const { parcel, supplements } = found
 
       return h
         .response({
@@ -157,5 +231,7 @@ export { ParcelSupplementsControllerV2 }
 
 /**
  * @import { ServerRoute } from '@hapi/hapi'
+ * @import { AgreementAction } from '~/src/features/agreements/agreements.d.js'
+ * @import { LandParcelDb } from '~/src/features/parcel/parcel.d.js'
  * @import { PlannedAction } from '~/src/features/parcel/schema/2.0.0/parcel-supplements.schema.js'
  */

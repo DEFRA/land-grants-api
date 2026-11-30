@@ -1,3 +1,4 @@
+import { findAvailableAreaWithinBaseActions } from '~/src/features/available-area/availableAreaWithinBaseActions.js'
 import { listOf } from '~/src/features/common/helpers/list-of.js'
 import { sqmToHaRounded } from '~/src/features/common/helpers/measurement.js'
 import { otherAreaActionsOnParcel } from './get-available-area.js'
@@ -33,29 +34,60 @@ export const getSupplementBaseActions = (
   }
 }
 
+const NO_BASE_CODES = new Set()
+
 /**
- * A supplement can cover no more land than its base actions applied for on the parcel,
- * so cap its available area at theirs.
+ * How much of its base actions' area, applied for on the parcel, is left for a
+ * supplement once the other supplements applied for on them have their share.
+ * Supplements with a SUPCO row can stack on the same land; those without one
+ * cannot overlap, but can sit side by side. A supplement with several of its
+ * base actions on the parcel can use them all. With none, nothing is left.
+ * @param {Pick<ActionRequest, 'code'>} action - The supplement applied for
+ * @param {Omit<LandAction, 'sbi'>} landAction - The parcel and every action applied for on it
+ * @param {Action[]} actions - All enabled actions
+ * @param {Map<string, Set<string>>} baseCodesBySupplement - The base actions of each supplement
+ * @param {CompatibilityCheckFn} compatibilityCheckFn - The compatibility check
+ * @returns {number} The area left for it, in square metres
+ */
+export const getAreaLeftWithinBaseActions = (
+  action,
+  landAction,
+  actions,
+  baseCodesBySupplement,
+  compatibilityCheckFn
+) =>
+  findAvailableAreaWithinBaseActions(
+    action.code,
+    otherAreaActionsOnParcel(action, landAction, actions),
+    (code) => baseCodesBySupplement.get(code) ?? NO_BASE_CODES,
+    compatibilityCheckFn
+  ).availableAreaSqm
+
+/**
+ * A supplement can cover no more land than its base actions applied for on
+ * the parcel leave it, once the other supplements on them have their share,
+ * so cap its available area at that.
  * With none on the parcel, that area is 0.
  * The section added to the explanations says why.
  * @param {AvailableArea} availableArea - What the parcel leaves the supplement
  * @param {string} code - The supplement
  * @param {SupplementBaseActions} supplementBaseActions - Its base actions
+ * @param {number} areaLeftWithinBaseActionsSqm - What its base actions leave it, in square metres
  * @returns {AvailableArea} The smaller of the two
  */
 export const capSupplementAtBaseActions = (
   availableArea,
   code,
-  { baseCodes, onParcel }
+  { baseCodes, onParcel },
+  areaLeftWithinBaseActionsSqm
 ) => {
-  // A supplement with several of its base actions on the parcel can use them all
   const totalBaseAreaSqm = onParcel.reduce(
     (total, base) => total + base.areaSqm,
     0
   )
   const availableAreaSqm = Math.min(
     availableArea.availableAreaSqm,
-    totalBaseAreaSqm
+    areaLeftWithinBaseActionsSqm
   )
   const isCapped = availableAreaSqm < availableArea.availableAreaSqm
   const baseCodesOnParcel = [
@@ -79,12 +111,19 @@ export const capSupplementAtBaseActions = (
       ...(availableArea.explanations ?? []),
       {
         title: 'Base action',
-        content: isCapped
-          ? [
-              baseActionLine,
-              `Its available area is capped at that of its base action: ${sqmToHaRounded(availableAreaSqm)} ha.`
-            ]
-          : [baseActionLine]
+        content: [
+          baseActionLine,
+          ...(areaLeftWithinBaseActionsSqm < totalBaseAreaSqm
+            ? [
+                `The other supplements applied for on it, which ${code} cannot stack with, leave ${sqmToHaRounded(areaLeftWithinBaseActionsSqm)} ha of it.`
+              ]
+            : []),
+          ...(isCapped
+            ? [
+                `Its available area is capped at what its base action leaves it: ${sqmToHaRounded(availableAreaSqm)} ha.`
+              ]
+            : [])
+        ]
       }
     ]
   }
@@ -103,5 +142,6 @@ export const capSupplementAtBaseActions = (
 /**
  * @import { ActionRequest } from '~/src/features/application/application.d.js'
  * @import { Action } from '~/src/features/actions/action.d.js'
+ * @import { CompatibilityCheckFn } from '~/src/features/available-area/available-area.d.js'
  * @import { LandAction } from '~/src/features/payment/payment.d.js'
  */
