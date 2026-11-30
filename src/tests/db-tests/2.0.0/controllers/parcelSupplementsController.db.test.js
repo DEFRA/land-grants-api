@@ -125,11 +125,15 @@ describe('Parcel Supplements Controller 2.0.0', () => {
   const byCode = (data) =>
     Object.fromEntries(data.supplements.map((s) => [s.code, s]))
 
-  const availableHa = async (code, payload) => {
+  // A supplement in a successful response
+  const supplementOf = async (code, payload) => {
     const { data, statusCode } = await requestSupplements(payload)
     expect(statusCode).toBe(200)
-    return byCode(data)[code].availability.value
+    return byCode(data)[code]
   }
+
+  const availableHa = async (code, payload) =>
+    (await supplementOf(code, payload)).availability.value
 
   test('should return the enabled supplements of the base action for the latest year', async () => {
     const { data, statusCode } = await requestSupplements({})
@@ -155,12 +159,19 @@ describe('Parcel Supplements Controller 2.0.0', () => {
   describe('availability', () => {
     test('is capped at the base action area', async () => {
       expect(parcelHa).toBeGreaterThan(9)
-      expect(await availableHa('GRH7', {})).toBe(9)
+
+      const available = await availableHa('GRH7', {})
+
+      expect(available).toBe(9) // the 9 ha of CLIG3, not the 10.0548 ha parcel
     })
 
     test('leaves out the land of another base action the supplement cannot share', async () => {
       // CAGF1 can share CLIG3's land, but not GRH7's
-      expect(await availableHa('GRH7', selected(ha('CAGF1', 4)))).toBe(6.0548)
+      const payload = selected(ha('CAGF1', 4))
+
+      const available = await availableHa('GRH7', payload)
+
+      expect(available).toBe(6.0548) // 10.0548 - 4 ha of CAGF1
     })
 
     test('leaves out the land of an existing agreement the supplement cannot share', async () => {
@@ -174,34 +185,50 @@ describe('Parcel Supplements Controller 2.0.0', () => {
         ]
       })
 
-      expect(await availableHa('GRH7', {})).toBe(6.0548)
+      const available = await availableHa('GRH7', {})
+
+      expect(available).toBe(6.0548) // 10.0548 - 4 ha of CAGF1 in the agreement
     })
 
     test('leaves a supplement what another supplement it cannot stack with leaves of the base', async () => {
-      // GRH8 must sit within CLIG3 too, so 9 - 4 ha of CLIG3 is left for GRH7
-      expect(await availableHa('GRH7', selected(ha('GRH8', 4)))).toBe(5)
+      // GRH8 must sit within CLIG3 too
+      const payload = selected(ha('GRH8', 4))
+
+      const available = await availableHa('GRH7', payload)
+
+      expect(available).toBe(5) // 9 - 4 ha of GRH8 on CLIG3
     })
 
     test('counts both another base action and another supplement', async () => {
-      expect(
-        await availableHa('GRH7', selected(ha('GRH8', 4), ha('CAGF1', 4)))
-      ).toBe(2.0548)
+      const payload = selected(ha('GRH8', 4), ha('CAGF1', 4))
+
+      const available = await availableHa('GRH7', payload)
+
+      expect(available).toBe(2.0548) // 10.0548 - 4 ha of GRH8 - 4 ha of CAGF1
     })
 
     test('lets supplements that can stack use the whole base action', async () => {
-      expect(await availableHa('GRH7', selected(ha('GRH11', 4)))).toBe(9)
+      const payload = selected(ha('GRH11', 4))
+
+      const available = await availableHa('GRH7', payload)
+
+      expect(available).toBe(9) // GRH11 stacks on GRH7, so all 9 ha of CLIG3
     })
 
     test('counts a supplement against itself, as /parcels does', async () => {
-      expect(await availableHa('GRH7', selected(ha('GRH7', 6)))).toBe(3)
+      const payload = selected(ha('GRH7', 6))
+
+      const available = await availableHa('GRH7', payload)
+
+      expect(available).toBe(3) // 9 - 6 ha of GRH7 already selected
     })
 
     test('leaves a supplement selected on the whole base action nothing', async () => {
-      const { data } = await requestSupplements(
-        selected({ ...ha('GRH7', 9), baseActionCode: 'CLIG3' })
-      )
+      const payload = selected({ ...ha('GRH7', 9), baseActionCode: 'CLIG3' })
 
-      expect(byCode(data).GRH7).toEqual(
+      const grh7 = await supplementOf('GRH7', payload)
+
+      expect(grh7).toEqual(
         expect.objectContaining({
           availability: { unit: 'ha', value: 0 },
           isAvailable: false
@@ -263,33 +290,41 @@ describe('Parcel Supplements Controller 2.0.0', () => {
     })
 
     test('is offered only the area of the base action asked about', async () => {
-      expect(await availableHa('SPM3', { plannedActions })).toBe(4)
-      expect(
-        await availableHa('SPM3', { baseActionCode: 'AGF1', plannedActions })
-      ).toBe(3)
+      const onClig3 = await availableHa('SPM3', { plannedActions })
+      const onAgf1 = await availableHa('SPM3', {
+        baseActionCode: 'AGF1',
+        plannedActions
+      })
+
+      expect(onClig3).toBe(4) // the 4 ha of CLIG3
+      expect(onAgf1).toBe(3) // the 3 ha of AGF1
     })
 
     test('selected on another base action leaves this one alone', async () => {
-      const { data } = await requestSupplements({
+      // GRH7 and SPM3 cannot overlap, but SPM3 sits on AGF1, not CLIG3
+      const payload = {
         plannedActions: [
           ...plannedActions,
           { ...ha('SPM3', 3), baseActionCode: 'AGF1' }
         ]
-      })
+      }
 
-      // GRH7 and SPM3 cannot overlap, but SPM3 sits on AGF1, not CLIG3
-      expect(byCode(data).GRH7.availability.value).toBe(4)
+      const available = await availableHa('GRH7', payload)
+
+      expect(available).toBe(4) // the whole 4 ha of CLIG3
     })
 
     test('selected on this base action takes its share of it', async () => {
-      const { data } = await requestSupplements({
+      const payload = {
         plannedActions: [
           ...plannedActions,
           { ...ha('SPM3', 3), baseActionCode: 'CLIG3' }
         ]
-      })
+      }
 
-      expect(byCode(data).GRH7.availability.value).toBe(1)
+      const available = await availableHa('GRH7', payload)
+
+      expect(available).toBe(1) // 4 - 3 ha of SPM3 on CLIG3
     })
 
     test('is rejected on a base action it is not a supplement of', async () => {
@@ -306,12 +341,11 @@ describe('Parcel Supplements Controller 2.0.0', () => {
 
   // The quantities selected are not rejected here: /application/validate checks them
   test('should not reject the quantity of a selected supplement over the base action', async () => {
-    const { data, statusCode } = await requestSupplements(
-      selected(ha('GRH7', 12))
-    )
+    const payload = selected(ha('GRH7', 12))
 
-    expect(statusCode).toBe(200)
-    expect(byCode(data).GRH7.availability.value).toBe(0)
+    const available = await availableHa('GRH7', payload)
+
+    expect(available).toBe(0) // 12 ha of GRH7 doesn't fit, so nothing is left
   })
 
   test('should leave out supplements that are enabled but not displayed', async () => {
