@@ -4,6 +4,8 @@ import {
   createCompatibilityLookups
 } from '~/src/features/available-area/compatibilityMatrix.js'
 
+const LAND_SHARING_TYPES = ['BASECO', 'SUPBAS', 'SUPCO']
+
 vi.mock(
   '~/src/features/compatibility-matrix/queries/getCompatibilityMatrix.query.js',
   () => ({
@@ -31,7 +33,7 @@ describe('Compatibility Matrix', () => {
   })
 
   describe('createValidationLookups', () => {
-    test('should read every row once', async () => {
+    test('should read every row once, for the land sharing types', async () => {
       mockGetCompatibilityMatrix.mockResolvedValue([])
 
       await createValidationLookups(mockLogger, mockDb)
@@ -39,7 +41,9 @@ describe('Compatibility Matrix', () => {
       expect(mockGetCompatibilityMatrix).toHaveBeenCalledTimes(1)
       expect(mockGetCompatibilityMatrix).toHaveBeenCalledWith(
         mockLogger,
-        mockDb
+        mockDb,
+        null,
+        LAND_SHARING_TYPES
       )
     })
 
@@ -106,7 +110,9 @@ describe('Compatibility Matrix', () => {
       expect(mockGetCompatibilityMatrix).toHaveBeenCalledTimes(1)
       expect(mockGetCompatibilityMatrix).toHaveBeenCalledWith(
         mockLogger,
-        mockDb
+        mockDb,
+        null,
+        LAND_SHARING_TYPES
       )
     })
 
@@ -138,6 +144,30 @@ describe('Compatibility Matrix', () => {
       )
 
       expect(actionCodesWithSupplements).toEqual(new Set(['AB1']))
+    })
+  })
+
+  const realRows = [
+    { optionCode: 'CLIG3', optionCodeCompat: 'GRH7', type: 'SUPBAS' },
+    { optionCode: 'CLIG3', optionCodeCompat: 'GRH8', type: 'SUPBAS' },
+    { optionCode: 'CLIG3', optionCodeCompat: 'GRH11', type: 'SUPBAS' },
+    { optionCode: 'GRH7', optionCodeCompat: 'GRH11', type: 'SUPCO' },
+    { optionCode: 'GRH11', optionCodeCompat: 'GRH7', type: 'SUPCO' }
+  ]
+
+  describe('supplements in the compatibility check', () => {
+    test('lets a supplement overlap its base, and supplements stack only with a SUPCO row', async () => {
+      mockGetCompatibilityMatrix.mockResolvedValue(realRows)
+
+      const { compatibilityCheckFn } = await createCompatibilityLookups(
+        mockLogger,
+        mockDb,
+        []
+      )
+
+      expect(compatibilityCheckFn('CLIG3', 'GRH7')).toBe(true)
+      expect(compatibilityCheckFn('GRH7', 'GRH11')).toBe(true)
+      expect(compatibilityCheckFn('GRH7', 'GRH8')).toBe(false)
     })
   })
 })

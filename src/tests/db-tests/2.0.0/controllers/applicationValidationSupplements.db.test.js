@@ -39,7 +39,7 @@ const enabledAction = (code, supplementRules = []) => ({
 const supplement = (code) => enabledAction(code, SUPPLEMENT_RULES)
 
 // A parcel of 10.0548 ha, all of it permanent grassland (131), which CLIG3_26,
-// CAGF1, GRH7_26 and GRH8_26 can all use
+// CAGF1, GRH7_26, GRH8_26 and SPM3_26 can all use
 const sheetId = 'SD6154'
 const parcelId = '8973'
 
@@ -50,8 +50,9 @@ describe('Application validation of supplements', () => {
   let connection
 
   // Real 2026 rows:
-  // - CLIG3_26 is a base for GRH7_26 and GRH8_26
+  // - CLIG3_26 is a base for GRH7_26, GRH8_26 and SPM3_26
   // - CLIG3_26 and CAGF1 can share land; CAGF1 has no row with the supplements
+  // - GRH7_26 and SPM3_26 can stack (SUPCO); GRH7_26 and GRH8_26 cannot
   // The codes differ from the other DB tests' because the matrix rows are
   // unique: a file that cleared rows another file also seeded would remove
   // them from under it, as the files run in parallel.
@@ -63,7 +64,8 @@ describe('Application validation of supplements', () => {
       compatibilitySource,
       [
         ['CLIG3_26', 'GRH7_26'],
-        ['CLIG3_26', 'GRH8_26']
+        ['CLIG3_26', 'GRH8_26'],
+        ['CLIG3_26', 'SPM3_26']
       ],
       { type: 'SUPBAS' }
     )
@@ -71,6 +73,15 @@ describe('Application validation of supplements', () => {
       ['CLIG3_26', 'CAGF1'],
       ['CAGF1', 'CLIG3_26']
     ])
+    await seedCompatibilityMatrix(
+      connection,
+      compatibilitySource,
+      [
+        ['GRH7_26', 'SPM3_26'],
+        ['SPM3_26', 'GRH7_26']
+      ],
+      { type: 'SUPCO' }
+    )
   })
 
   afterAll(async () => {
@@ -85,7 +96,8 @@ describe('Application validation of supplements', () => {
       enabledAction('CLIG3_26'),
       enabledAction('CAGF1'),
       supplement('GRH7_26'),
-      supplement('GRH8_26')
+      supplement('GRH8_26'),
+      supplement('SPM3_26')
     ])
   })
 
@@ -213,5 +225,55 @@ describe('Application validation of supplements', () => {
       [PARCEL_AREA_RULE]: false,
       [HAS_BASE_RULE]: true
     })
+  })
+
+  test('fails supplements that cannot stack and together exceed the base action', async () => {
+    // 6 + 4 ha fits the 10.0548 ha parcel, but not the 9 ha of CLIG3_26
+    const data = await validate([
+      ha('CLIG3_26', 9),
+      ha('GRH7_26', 6),
+      ha('GRH8_26', 4)
+    ])
+
+    expect(data.valid).toBe(false)
+    for (const code of ['GRH7_26', 'GRH8_26']) {
+      expect(rulesOf(data, code)).toEqual({
+        [PARCEL_AREA_RULE]: false,
+        [HAS_BASE_RULE]: true
+      })
+    }
+  })
+
+  test('passes supplements that can stack on the whole base action', async () => {
+    const data = await validate([
+      ha('CLIG3_26', 9),
+      ha('GRH7_26', 9),
+      ha('SPM3_26', 9)
+    ])
+
+    expect(data.valid).toBe(true)
+  })
+
+  test('fails a supplement whose base action is only in an existing agreement', async () => {
+    mockGetAgreements.mockResolvedValue({
+      [`${parcelId}-${sheetId}`]: [
+        {
+          ...ha('CLIG3_26', 9),
+          startDate: new Date('2025-01-01'),
+          endDate: new Date('2099-01-01')
+        }
+      ]
+    })
+
+    const data = await validate([ha('GRH7_26', 4)])
+
+    expect(data.valid).toBe(false)
+    expect(rulesOf(data, 'GRH7_26')).toEqual({
+      [PARCEL_AREA_RULE]: false,
+      [HAS_BASE_RULE]: false
+    })
+    expect(reasonOf(data, 'GRH7_26', HAS_BASE_RULE)).toBe(
+      'GRH7_26 requires the base action CLIG3_26 on the same land parcel'
+    )
   })
 })
