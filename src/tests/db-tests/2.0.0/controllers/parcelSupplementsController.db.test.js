@@ -257,10 +257,10 @@ describe('Parcel Supplements Controller 2.0.0', () => {
   // CAGF1's land, and cannot overlap each other, so they have CLIG3's 7 ha
   // between them
   describe('a base action next to another base action', () => {
-    const plannedActions = [ha('CLIG3', 7), ha('CAGF1', 3)]
-
     test('offers each supplement the whole base action while the other is not selected', async () => {
-      const { data } = await requestSupplements({ plannedActions })
+      const { data } = await requestSupplements({
+        plannedActions: [ha('CLIG3', 7), ha('CAGF1', 3)]
+      })
 
       expect(byCode(data).GRH7.availability.value).toBe(7)
       expect(byCode(data).GRH8.availability.value).toBe(7)
@@ -269,7 +269,8 @@ describe('Parcel Supplements Controller 2.0.0', () => {
     test('offers each supplement what the selection leaves of the base action', async () => {
       const { data } = await requestSupplements({
         plannedActions: [
-          ...plannedActions,
+          ha('CLIG3', 7),
+          ha('CAGF1', 3),
           { ...ha('GRH7', 3.5), baseActionCode: 'CLIG3' }
         ]
       })
@@ -281,8 +282,6 @@ describe('Parcel Supplements Controller 2.0.0', () => {
 
   // SPM3 can sit on CLIG3 or on AGF1; each request asks about one of them
   describe('a supplement of several base actions', () => {
-    const plannedActions = [ha('CLIG3', 4), ha('AGF1', 3)]
-
     beforeEach(() => {
       mockGetEnabledActions.mockResolvedValue(
         ['CLIG3', 'AGF1', 'GRH7', 'SPM3'].map(enabledAction)
@@ -290,6 +289,8 @@ describe('Parcel Supplements Controller 2.0.0', () => {
     })
 
     test('is offered only the area of the base action asked about', async () => {
+      const plannedActions = [ha('CLIG3', 4), ha('AGF1', 3)]
+
       const onClig3 = await availableHa('SPM3', { plannedActions })
       const onAgf1 = await availableHa('SPM3', {
         baseActionCode: 'AGF1',
@@ -304,7 +305,8 @@ describe('Parcel Supplements Controller 2.0.0', () => {
       // GRH7 and SPM3 cannot overlap, but SPM3 sits on AGF1, not CLIG3
       const payload = {
         plannedActions: [
-          ...plannedActions,
+          ha('CLIG3', 4),
+          ha('AGF1', 3),
           { ...ha('SPM3', 3), baseActionCode: 'AGF1' }
         ]
       }
@@ -317,7 +319,8 @@ describe('Parcel Supplements Controller 2.0.0', () => {
     test('selected on this base action takes its share of it', async () => {
       const payload = {
         plannedActions: [
-          ...plannedActions,
+          ha('CLIG3', 4),
+          ha('AGF1', 3),
           { ...ha('SPM3', 3), baseActionCode: 'CLIG3' }
         ]
       }
@@ -330,7 +333,8 @@ describe('Parcel Supplements Controller 2.0.0', () => {
     test('is rejected on a base action it is not a supplement of', async () => {
       const response = await requestSupplements({
         plannedActions: [
-          ...plannedActions,
+          ha('CLIG3', 4),
+          ha('AGF1', 3),
           { ...ha('GRH7', 1), baseActionCode: 'AGF1' }
         ]
       })

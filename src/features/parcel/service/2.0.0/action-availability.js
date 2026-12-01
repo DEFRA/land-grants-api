@@ -33,12 +33,12 @@ import {
  */
 
 /**
- * Holds an area result to a cap from elsewhere, such as the area a
- * supplement's base actions leave it. The result is otherwise as the
+ * Caps an area result at a limit from outside the calculation, such as the
+ * area a supplement's base actions leave it. The result is otherwise as the
  * calculation gave it, so the action is reported as any other.
  * @param {AvailableAreaForActionLp} lpResult - The available area calculation's result
  * @param {number} [areaCapSqm] - The most the action can have, in square metres
- * @returns {AvailableAreaForActionLp} The result, held to the cap
+ * @returns {AvailableAreaForActionLp} The result, capped
  */
 const capAvailableArea = (lpResult, areaCapSqm) =>
   areaCapSqm === undefined || lpResult.availableAreaSqm <= areaCapSqm

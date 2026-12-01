@@ -254,7 +254,9 @@ describe('Application validation of supplements', () => {
     expect(data.valid).toBe(true)
   })
 
-  test('fails a supplement whose base action is only in an existing agreement', async () => {
+  test('fails a supplement whose base action is in an existing agreement but not in this application', async () => {
+    // A supplement is applied for with its base action. CLIG3_26 held in an
+    // existing agreement doesn't count, so GRH7_26 has no base action, and no area
     mockGetAgreements.mockResolvedValue({
       [`${parcelId}-${sheetId}`]: [
         {

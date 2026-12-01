@@ -49,8 +49,8 @@ const supplementsFor = (overrides = {}) =>
   })
 
 const callFor = (code) =>
-  mockGetActionsForParcel.mock.calls.find(
-    ([, , , { displayedActions }]) => displayedActions[0].code === code
+  mockGetActionsForParcel.mock.calls.find(([, , , { displayedActions }]) =>
+    displayedActions.some((action) => action.code === code)
   )
 
 const plannedActionsFor = (code) => callFor(code)[1].plannedActions
@@ -101,7 +101,7 @@ describe('getSupplementsWithAvailability', () => {
     expect(capHaFor('GRH7')).toBe(2.5)
   })
 
-  test('runs the calculation for one supplement at a time, without results', async () => {
+  test('runs the calculation once for every supplement, without results', async () => {
     const compatibilityCheckFn = () => true
     const agreements = [{ actionCode: 'CAGF1', quantity: 2, unit: 'ha' }]
 
@@ -110,12 +110,15 @@ describe('getSupplementsWithAvailability', () => {
       getAgreements: () => Promise.resolve(agreements)
     })
 
-    expect(mockGetActionsForParcel).toHaveBeenCalledTimes(2)
+    expect(mockGetActionsForParcel).toHaveBeenCalledTimes(1)
     const [call] = mockGetActionsForParcel.mock.calls
     expect(call[0]).toBe(parcel)
     expect(call[1].fields).toEqual(['actions'])
     expect(call[2]).toBe(false)
-    expect(call[3].displayedActions).toEqual([supplementAction('GRH7')])
+    expect(call[3].displayedActions).toEqual([
+      supplementAction('GRH7'),
+      supplementAction('GRH8')
+    ])
     expect(call[4]).toBe(compatibilityCheckFn)
     expect(call[6]).toBe(agreements)
   })
@@ -258,7 +261,7 @@ describe('getSupplementsWithAvailability', () => {
     })
   })
 
-  test('leaves out planned actions that are not areas from the base action area', async () => {
+  test('does not count a supplement planned in metres against the base action', async () => {
     await supplementsFor({
       plannedActions: [
         baseAction,

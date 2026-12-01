@@ -41,9 +41,8 @@ describe('getCompatibilityMatrix', () => {
     expect(result).toEqual([compatibilityMatrixTransformer(cm)])
     expect(dbMock.connect).toHaveBeenCalled()
     expect(queryMock).toHaveBeenCalledWith(expect.any(String), [
-      ['BASECO', 'SUPBAS']
+      ['BASECO', 'SUPBAS', 'SUPCO']
     ])
-    expect(queryOf()).not.toContain('option_code = ANY')
     expect(mockLogger.info).toHaveBeenCalledWith(
       {
         event: {
@@ -55,19 +54,6 @@ describe('getCompatibilityMatrix', () => {
     )
   })
 
-  test('should select all compatibility matrix where option code matches', async () => {
-    const codes = ['CMOR1']
-    const result = await getCompatibilityMatrix(mockLogger, dbMock, codes)
-
-    expect(result).toEqual([compatibilityMatrixTransformer(cm)])
-    expect(dbMock.connect).toHaveBeenCalled()
-    expect(queryMock).toHaveBeenCalledWith(expect.any(String), [
-      ['BASECO', 'SUPBAS'],
-      codes
-    ])
-    expect(queryOf()).toContain('AND option_code = ANY ($2)')
-  })
-
   test('should only select the latest year', async () => {
     await getCompatibilityMatrix(mockLogger, dbMock)
 
@@ -76,30 +62,11 @@ describe('getCompatibilityMatrix', () => {
     expect(query).toContain('year in (select year from year)')
   })
 
-  test('should select BASECO and SUPBAS rows by default', async () => {
+  test('should select the types under which actions share land', async () => {
     await getCompatibilityMatrix(mockLogger, dbMock)
 
     expect(queryOf()).toContain('AND type = ANY ($1)')
-    expect(queryMock.mock.calls[0][1]).toEqual([['BASECO', 'SUPBAS']])
-  })
-
-  test('should select the types asked for', async () => {
-    await getCompatibilityMatrix(mockLogger, dbMock, null, [
-      'BASECO',
-      'SUPBAS',
-      'SUPCO'
-    ])
-
     expect(queryMock.mock.calls[0][1]).toEqual([['BASECO', 'SUPBAS', 'SUPCO']])
-  })
-
-  test('should filter by type alongside option codes', async () => {
-    await getCompatibilityMatrix(mockLogger, dbMock, ['CMOR1'], ['SUPCO'])
-
-    expect(queryOf()).toMatch(
-      /AND type = ANY \(\$1\)\s+AND option_code = ANY \(\$2\)/
-    )
-    expect(queryMock.mock.calls[0][1]).toEqual([['SUPCO'], ['CMOR1']])
   })
 
   test('should return both BASECO and SUPBAS rows', async () => {

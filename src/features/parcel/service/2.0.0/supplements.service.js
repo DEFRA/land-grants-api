@@ -11,10 +11,10 @@ const NO_BASE_CODES = new Set()
  * endpoint uses, with every other action selected on the parcel competing for
  * its land: other base actions, the other supplements (those without a SUPCO
  * row cannot overlap, but can sit side by side) and the existing agreements.
- * Its own selection counts too, as on /parcels, so its availability is what
- * is left for it on top of it. The calculation holds it to what is left for it within the
- * base action's area, once the other supplements on it have their share, so
- * it is reported as /parcels reports any action held to that figure.
+ * Its own selection counts as used, as on /parcels, so its availability is
+ * what it could add on top of what is already selected. It is capped at what
+ * the base action's area leaves it once the other supplements on it have their
+ * share, and reported as /parcels reports any capped action.
  *
  * A planned supplement is on the base action when its baseActionCode names it, or
  * when it names none and the base action is one of its bases. Supplements on
@@ -76,42 +76,44 @@ export async function getSupplementsWithAvailability({
     actionsByCompetingUnit(onBaseAction, unitByActionCode).area
   )
 
-  return Promise.all(
-    supplementActions.map(async (supplement) => {
-      const { availableAreaSqm: withinBaseSqm } =
-        findAvailableAreaWithinBaseActions(
-          supplement.code,
-          areaActionsOnBase,
-          baseCodesOf,
-          compatibilityCheckFn
-        )
-
-      const {
-        actions: [reported]
-      } = await getActionsForParcel(
-        parcel,
-        {
-          fields: ['actions'],
-          plannedActions
-        },
-        false,
-        {
-          displayedActions: [supplement],
-          unitByActionCode,
-          availableAreaCapSqm: { [supplement.code]: withinBaseSqm }
-        },
-        compatibilityCheckFn,
-        request,
-        agreements
-      )
-
-      // Supplements have no supplements of their own, so the flag is dropped
-      const supplementReported = { ...reported }
-      delete supplementReported.hasSupplements
-
-      return supplementReported
-    })
+  // The most each supplement can have: the area of the base action not used
+  // by the other supplements on it.
+  const availableAreaCapSqm = Object.fromEntries(
+    supplementActions.map((supplement) => [
+      supplement.code,
+      findAvailableAreaWithinBaseActions(
+        supplement.code,
+        areaActionsOnBase,
+        baseCodesOf,
+        compatibilityCheckFn
+      ).availableAreaSqm
+    ])
   )
+
+  // One calculation for them all, so the parcel's data is read once
+  const { actions } = await getActionsForParcel(
+    parcel,
+    {
+      fields: ['actions'],
+      plannedActions
+    },
+    false,
+    {
+      displayedActions: supplementActions,
+      unitByActionCode,
+      availableAreaCapSqm
+    },
+    compatibilityCheckFn,
+    request,
+    agreements
+  )
+
+  // Supplements have no supplements of their own, so the flag is dropped
+  return actions.map((reported) => {
+    const supplement = { ...reported }
+    delete supplement.hasSupplements
+    return supplement
+  })
 }
 
 /**

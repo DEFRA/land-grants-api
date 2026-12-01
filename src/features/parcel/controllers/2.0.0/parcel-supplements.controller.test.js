@@ -162,7 +162,8 @@ describe('Parcel Supplements Controller 2.0.0', () => {
 
   const plannedActionsFor = (code) => {
     const call = mockGetActionsForParcel.mock.calls.find(
-      ([, , , { displayedActions }]) => displayedActions[0].code === code
+      ([, , , { displayedActions }]) =>
+        displayedActions.some((action) => action.code === code)
     )
     return call[1].plannedActions
   }
@@ -213,17 +214,6 @@ describe('Parcel Supplements Controller 2.0.0', () => {
         isAvailable: false,
         unavailableReason: expect.objectContaining({ code: 'no-availability' })
       })
-    )
-  })
-
-  test('should read the compatibility matrix with the types under which actions share land', async () => {
-    await requestSupplements({})
-
-    expect(mockGetCompatibilityMatrix).toHaveBeenCalledWith(
-      expect.anything(),
-      expect.anything(),
-      null,
-      ['BASECO', 'SUPBAS', 'SUPCO']
     )
   })
 

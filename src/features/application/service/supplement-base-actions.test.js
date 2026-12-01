@@ -268,7 +268,7 @@ describe('getAreaLeftWithinBaseActions', () => {
     )
   }
 
-  test('leaves a supplement the whole of its base action when it is alone on it', () => {
+  test('gives a supplement all of its base action when no other supplement is on it', () => {
     expect(
       leftFor('GRH7_26', [applied('CLIG3_26', 5), applied('GRH7_26', 5)])
     ).toBeCloseTo(50000)

@@ -1,5 +1,4 @@
 import { getCompatibilityMatrix } from '~/src/features/compatibility-matrix/queries/getCompatibilityMatrix.query.js'
-import { LAND_SHARING_COMPATIBILITY_TYPES } from '~/src/features/compatibility-matrix/constants/compatibility-types.js'
 import {
   getActionCodesWithSupplements,
   getBaseCodesBySupplement
@@ -31,12 +30,7 @@ const compatibilityCheckFromMatrix = (compatibilityMatrices) => {
  * @returns {Promise<{ compatibilityCheckFn: (action1: string, action2: string) => boolean, baseCodesBySupplement: Map<string, Set<string>> }>}
  */
 export const createValidationLookups = async (logger, db) => {
-  const compatibilityMatrices = await getCompatibilityMatrix(
-    logger,
-    db,
-    null,
-    LAND_SHARING_COMPATIBILITY_TYPES
-  )
+  const compatibilityMatrices = await getCompatibilityMatrix(logger, db)
   return {
     compatibilityCheckFn: compatibilityCheckFromMatrix(compatibilityMatrices),
     baseCodesBySupplement: getBaseCodesBySupplement(compatibilityMatrices)
@@ -56,12 +50,7 @@ export const createCompatibilityLookups = async (
   db,
   supportedActionCodes
 ) => {
-  const compatibilityMatrices = await getCompatibilityMatrix(
-    logger,
-    db,
-    null,
-    LAND_SHARING_COMPATIBILITY_TYPES
-  )
+  const compatibilityMatrices = await getCompatibilityMatrix(logger, db)
   return {
     compatibilityCheckFn: compatibilityCheckFromMatrix(compatibilityMatrices),
     actionCodesWithSupplements: getActionCodesWithSupplements(

@@ -4,8 +4,6 @@ import {
   createCompatibilityLookups
 } from '~/src/features/available-area/compatibilityMatrix.js'
 
-const LAND_SHARING_TYPES = ['BASECO', 'SUPBAS', 'SUPCO']
-
 vi.mock(
   '~/src/features/compatibility-matrix/queries/getCompatibilityMatrix.query.js',
   () => ({
@@ -33,7 +31,7 @@ describe('Compatibility Matrix', () => {
   })
 
   describe('createValidationLookups', () => {
-    test('should read every row once, for the land sharing types', async () => {
+    test('should read every row once', async () => {
       mockGetCompatibilityMatrix.mockResolvedValue([])
 
       await createValidationLookups(mockLogger, mockDb)
@@ -41,9 +39,7 @@ describe('Compatibility Matrix', () => {
       expect(mockGetCompatibilityMatrix).toHaveBeenCalledTimes(1)
       expect(mockGetCompatibilityMatrix).toHaveBeenCalledWith(
         mockLogger,
-        mockDb,
-        null,
-        LAND_SHARING_TYPES
+        mockDb
       )
     })
 
@@ -110,9 +106,7 @@ describe('Compatibility Matrix', () => {
       expect(mockGetCompatibilityMatrix).toHaveBeenCalledTimes(1)
       expect(mockGetCompatibilityMatrix).toHaveBeenCalledWith(
         mockLogger,
-        mockDb,
-        null,
-        LAND_SHARING_TYPES
+        mockDb
       )
     })
 
