@@ -1,5 +1,5 @@
 import Joi from 'joi'
-import { isAreaUnit } from '~/src/features/common/constants/unit_type.js'
+import { isAreaUnit } from '../../../common/constants/unit_type.js'
 import {
   actionSchema,
   parcelIdSchema,
