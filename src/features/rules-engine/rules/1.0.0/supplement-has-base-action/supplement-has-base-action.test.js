@@ -2,7 +2,7 @@ import { supplementHasBaseAction } from './supplement-has-base-action.js'
 
 const rule = {
   name: 'supplement-has-base-action',
-  description: 'Is the supplement applied for with its base action?'
+  description: 'Has the supplement been applied for alongside its base action?'
 }
 
 const execute = (code, supplementBaseActions) =>
@@ -18,7 +18,8 @@ describe('supplementHasBaseAction', () => {
     ).toEqual({
       name: 'supplement-has-base-action',
       passed: false,
-      description: 'Is the supplement applied for with its base action?',
+      description:
+        'Has the supplement been applied for alongside its base action?',
       reason:
         'GRH7_26 requires the base action CLIG3_26 on the same land parcel',
       explanations: [
@@ -46,7 +47,7 @@ describe('supplementHasBaseAction', () => {
     )
   })
 
-  test('passes a supplement applied for with its base action', () => {
+  test('passes a supplement applied for alongside its base action', () => {
     expect(
       execute('GRH7_26', {
         baseCodes: ['CLIG3_26'],
@@ -55,8 +56,9 @@ describe('supplementHasBaseAction', () => {
     ).toEqual({
       name: 'supplement-has-base-action',
       passed: true,
-      description: 'Is the supplement applied for with its base action?',
-      reason: 'GRH7_26 is applied for with its base action CLIG3_26',
+      description:
+        'Has the supplement been applied for alongside its base action?',
+      reason: 'GRH7_26 is applied for alongside its base action, CLIG3_26',
       explanations: [
         {
           title: 'Base action',
@@ -78,7 +80,9 @@ describe('supplementHasBaseAction', () => {
           { actionCode: 'CLIG3_26', areaSqm: 10000 }
         ]
       }).reason
-    ).toBe('SPM3_26 is applied for with its base action CLIG3_26 and AGF1_26')
+    ).toBe(
+      'SPM3_26 is applied for alongside its base actions, CLIG3_26 and AGF1_26'
+    )
   })
 
   test('fails an action with no base action in the compatibility matrix', () => {
