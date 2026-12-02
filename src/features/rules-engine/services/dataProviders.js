@@ -13,6 +13,7 @@ import { getAvailableArea } from '../../application/service/get-available-area.j
 import { getLandCoversForParcel } from '../../parcel/queries/getLandCoversForParcel.query.js'
 import {
   getSupplementBaseActions,
+  getAreaLeftWithinBaseActions,
   capSupplementAtBaseActions
 } from '../../application/service/supplement-base-actions.js'
 import { getLandCoversForAction } from '../../land-cover-codes/queries/getLandCoversForActions.query.js'
@@ -164,6 +165,13 @@ export const requirementProviders = {
               landAction,
               actions,
               baseCodesBySupplement
+            ),
+            getAreaLeftWithinBaseActions(
+              action,
+              landAction,
+              actions,
+              baseCodesBySupplement,
+              compatibilityCheckFn
             )
           )
         : availableArea

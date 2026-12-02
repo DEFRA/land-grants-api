@@ -5,7 +5,9 @@ import {
 } from '~/src/features/compatibility-matrix/supplements.js'
 
 /**
- * Creates a compatibility checking function from compatibility matrix rows
+ * Creates a compatibility checking function from compatibility matrix rows.
+ * Two actions can overlap when any row relates them; the rows are read only
+ * for the types under which actions share land (BASECO, SUPBAS and SUPCO).
  * @param {CompatibilityMatrix[]} compatibilityMatrices
  * @returns {(action1: string, action2: string) => boolean}
  */
@@ -21,7 +23,8 @@ const compatibilityCheckFromMatrix = (compatibilityMatrices) => {
 
 /**
  * Reads the compatibility matrix once and builds the compatibility check and
- * the base actions of each supplement, for validating an application.
+ * the base actions of each supplement, for validating an application and for
+ * listing the supplements of base actions.
  * @param {Logger} logger
  * @param {Pool} db
  * @returns {Promise<{ compatibilityCheckFn: (action1: string, action2: string) => boolean, baseCodesBySupplement: Map<string, Set<string>> }>}

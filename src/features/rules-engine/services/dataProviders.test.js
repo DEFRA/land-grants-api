@@ -15,6 +15,7 @@ import { getLandCoversForParcel } from '~/src/features/parcel/queries/getLandCov
 import { getLandCoversForAction } from '~/src/features/land-cover-codes/queries/getLandCoversForActions.query.js'
 import {
   getSupplementBaseActions,
+  getAreaLeftWithinBaseActions,
   capSupplementAtBaseActions
 } from '~/src/features/application/service/supplement-base-actions.js'
 
@@ -318,6 +319,7 @@ describe('requirementProviders', () => {
       ])
       getAvailableArea.mockResolvedValue(availableArea)
       getSupplementBaseActions.mockReturnValue(supplementBaseActions)
+      getAreaLeftWithinBaseActions.mockReturnValue(0)
       capSupplementAtBaseActions.mockReturnValue(held)
 
       const value = await provider.fetch({}, { ...ctx, baseCodesBySupplement })
@@ -329,10 +331,18 @@ describe('requirementProviders', () => {
         actions,
         baseCodesBySupplement
       )
+      expect(getAreaLeftWithinBaseActions).toHaveBeenCalledWith(
+        action,
+        landAction,
+        actions,
+        baseCodesBySupplement,
+        compatibilityCheckFn
+      )
       expect(capSupplementAtBaseActions).toHaveBeenCalledWith(
         availableArea,
         action.code,
-        supplementBaseActions
+        supplementBaseActions,
+        0
       )
     })
 

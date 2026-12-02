@@ -140,4 +140,28 @@ describe('Compatibility Matrix', () => {
       expect(actionCodesWithSupplements).toEqual(new Set(['AB1']))
     })
   })
+
+  const realRows = [
+    { optionCode: 'CLIG3', optionCodeCompat: 'GRH7', type: 'SUPBAS' },
+    { optionCode: 'CLIG3', optionCodeCompat: 'GRH8', type: 'SUPBAS' },
+    { optionCode: 'CLIG3', optionCodeCompat: 'GRH11', type: 'SUPBAS' },
+    { optionCode: 'GRH7', optionCodeCompat: 'GRH11', type: 'SUPCO' },
+    { optionCode: 'GRH11', optionCodeCompat: 'GRH7', type: 'SUPCO' }
+  ]
+
+  describe('supplements in the compatibility check', () => {
+    test('lets a supplement overlap its base, and supplements stack only with a SUPCO row', async () => {
+      mockGetCompatibilityMatrix.mockResolvedValue(realRows)
+
+      const { compatibilityCheckFn } = await createCompatibilityLookups(
+        mockLogger,
+        mockDb,
+        []
+      )
+
+      expect(compatibilityCheckFn('CLIG3', 'GRH7')).toBe(true)
+      expect(compatibilityCheckFn('GRH7', 'GRH11')).toBe(true)
+      expect(compatibilityCheckFn('GRH7', 'GRH8')).toBe(false)
+    })
+  })
 })

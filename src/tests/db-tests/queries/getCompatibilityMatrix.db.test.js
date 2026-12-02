@@ -30,16 +30,7 @@ describe('Get Compatibility Matrix Query', () => {
     await connection.end()
   })
 
-  test('should return all optionCodes for code', async () => {
-    const landCovers = await getCompatibilityMatrix(logger, connection, [
-      'CMOR1'
-    ])
-
-    expect(landCovers.length).toBeGreaterThan(0)
-    expect(landCovers.every((l) => l.optionCode === 'CMOR1')).toBe(true)
-  })
-
-  test('should return all optionCodes when no codes are provided', async () => {
+  test('should return the rows of every option code', async () => {
     const landCovers = await getCompatibilityMatrix(logger, connection)
 
     expect(

@@ -40,8 +40,9 @@ describe('getCompatibilityMatrix', () => {
 
     expect(result).toEqual([compatibilityMatrixTransformer(cm)])
     expect(dbMock.connect).toHaveBeenCalled()
-    expect(queryMock).toHaveBeenCalledWith(expect.any(String), null)
-    expect(queryOf()).not.toContain('option_code = ANY ($1)')
+    expect(queryMock).toHaveBeenCalledWith(expect.any(String), [
+      ['BASECO', 'SUPBAS', 'SUPCO']
+    ])
     expect(mockLogger.info).toHaveBeenCalledWith(
       {
         event: {
@@ -53,16 +54,6 @@ describe('getCompatibilityMatrix', () => {
     )
   })
 
-  test('should select all compatibility matrix where option code matches', async () => {
-    const codes = ['CMOR1']
-    const result = await getCompatibilityMatrix(mockLogger, dbMock, codes)
-
-    expect(result).toEqual([compatibilityMatrixTransformer(cm)])
-    expect(dbMock.connect).toHaveBeenCalled()
-    expect(queryMock).toHaveBeenCalledWith(expect.any(String), [codes])
-    expect(queryOf()).toContain('AND option_code = ANY ($1)')
-  })
-
   test('should only select the latest year', async () => {
     await getCompatibilityMatrix(mockLogger, dbMock)
 
@@ -71,18 +62,11 @@ describe('getCompatibilityMatrix', () => {
     expect(query).toContain('year in (select year from year)')
   })
 
-  test('should only select BASECO and SUPBAS compatibility types', async () => {
+  test('should select the types under which actions share land', async () => {
     await getCompatibilityMatrix(mockLogger, dbMock)
 
-    expect(queryOf()).toContain("AND type IN ('BASECO', 'SUPBAS')")
-  })
-
-  test('should filter by type alongside option codes', async () => {
-    await getCompatibilityMatrix(mockLogger, dbMock, ['CMOR1'])
-
-    expect(queryOf()).toMatch(
-      /AND type IN \('BASECO', 'SUPBAS'\)\s+AND option_code = ANY \(\$1\)/
-    )
+    expect(queryOf()).toContain('AND type = ANY ($1)')
+    expect(queryMock.mock.calls[0][1]).toEqual([['BASECO', 'SUPBAS', 'SUPCO']])
   })
 
   test('should return both BASECO and SUPBAS rows', async () => {
