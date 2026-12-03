@@ -62,16 +62,16 @@ export const supplementHasBaseAction = {
       }
     }
 
-    const baseCodesOnParcel = listOf(
-      [...new Set(onParcel.map((base) => base.actionCode))],
-      'and'
-    )
+    const codesOnParcel = [...new Set(onParcel.map((base) => base.actionCode))]
+    const baseCodesOnParcel = listOf(codesOnParcel, 'and')
+    const baseActions =
+      codesOnParcel.length === 1 ? 'base action' : 'base actions'
 
     return {
       name,
       passed: true,
       description,
-      reason: `${code} is applied for with its base action ${baseCodesOnParcel}`,
+      reason: `${code} is applied for alongside its ${baseActions}, ${baseCodesOnParcel}`,
       explanations: [
         {
           title: EXPLANATION_TITLE,
