@@ -408,6 +408,19 @@ describe('Parcel Supplements Controller 2.0.0', () => {
     expect(result.supplements[0].availability.value).toBe(1.5)
   })
 
+  test.each([
+    [['actions.results'], true],
+    [undefined, false]
+  ])(
+    'should ask for each supplement results when fields is %s',
+    async (fields, showActionResults) => {
+      const { statusCode } = await requestSupplements({ fields })
+
+      expect(statusCode).toBe(200)
+      expect(mockGetActionsForParcel.mock.calls[0][2]).toBe(showActionResults)
+    }
+  )
+
   test('should return 400 when the base action is not in the planned actions', async () => {
     const { statusCode, result } = await requestSupplements({
       baseActionCode: 'AGF1'

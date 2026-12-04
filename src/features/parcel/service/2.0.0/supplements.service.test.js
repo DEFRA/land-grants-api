@@ -93,6 +93,55 @@ describe('getSupplementsWithAvailability', () => {
     expect(capHaFor('GRH8')).toBe(10)
   })
 
+  test('explains each cap by the base action and its area, starting with the smaller of the two figures', async () => {
+    await supplementsFor()
+
+    const { GRH8 } = callFor('GRH8')[3].areaCapExplanations
+    expect(GRH8(80000).content).toEqual([
+      'The available area for GRH8 is 8 ha.',
+      'GRH8 is a supplement of CLIG3, which is selected on 10 ha.',
+      'The available area for GRH8 cannot be more than the applied area of CLIG3.'
+    ])
+    // The parcel leaves it more than the base action's 10 ha
+    expect(GRH8(120000).content[0]).toBe(
+      'The available area for GRH8 is 10 ha.'
+    )
+  })
+
+  test('names the supplements selected on the base action that each can and cannot stack with', async () => {
+    const grh7 = { actionCode: 'GRH7', quantity: 4, unit: 'ha' }
+    const spm3 = { actionCode: 'SPM3', quantity: 2, unit: 'ha' }
+    // SUPCO: SPM3 stacks with GRH7 and GRH8, GRH7 and GRH8 do not stack
+    const compatibilityCheckFn = (a, b) => a === 'SPM3' || b === 'SPM3'
+
+    await supplementsFor({
+      plannedActions: [baseAction, grh7, spm3],
+      compatibilityCheckFn
+    })
+
+    const { areaCapExplanations } = callFor('GRH8')[3]
+    expect(areaCapExplanations.GRH8(80000).content.slice(3)).toEqual([
+      'GRH8 cannot overlap with GRH7, also applied on CLIG3, so the area it uses is not available to GRH8.',
+      'GRH8 can overlap with SPM3, also applied on CLIG3.'
+    ])
+    // GRH7 does not count its own selection
+    expect(areaCapExplanations.GRH7(80000).content.slice(3)).toEqual([
+      'GRH7 can overlap with SPM3, also applied on CLIG3.'
+    ])
+  })
+
+  test.each([
+    [true, true],
+    [undefined, false]
+  ])(
+    'asks the calculation for results when showActionResults is %s',
+    async (showActionResults, expected) => {
+      await supplementsFor({ showActionResults })
+
+      expect(callFor('GRH7')[2]).toBe(expected)
+    }
+  )
+
   test('works out the base action area from square metres', async () => {
     await supplementsFor({
       plannedActions: [{ actionCode: 'CLIG3', quantity: 25000, unit: 'sqm' }]

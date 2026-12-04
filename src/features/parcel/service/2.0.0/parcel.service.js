@@ -39,7 +39,8 @@ async function getActionsWithAvailability(
     displayedActions,
     unitByActionCode,
     actionCodesWithSupplements = new Set(),
-    availableAreaCapSqm = {}
+    availableAreaCapSqm = {},
+    areaCapExplanations = {}
   } = preparedActions
 
   const boundaryLengthMeters = await getBoundaryLengthMeters(
@@ -80,7 +81,8 @@ async function getActionsWithAvailability(
           postgresDb,
           logger,
           parcelDataCache,
-          areaCapSqm: availableAreaCapSqm[displayedAction.code]
+          areaCapSqm: availableAreaCapSqm[displayedAction.code],
+          areaCapExplanation: areaCapExplanations[displayedAction.code]
         })
 
       actionWithAvailability.hasSupplements = actionCodesWithSupplements.has(

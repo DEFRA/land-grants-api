@@ -109,6 +109,37 @@ those on another base action leave it alone, but still compete for the
 parcel's land. So with CLIG3 on 4 ha and AGF1 on 3 ha, SPM3 is offered 4 ha
 when CLIG3 is asked about, and 3 ha when AGF1 is.
 
+### Explaining a supplement's availability
+
+With `"fields": ["actions.results"]`, as on `/parcels`, each supplement has the
+`results` of its calculation, with the `explanations` that walk through it.
+They are the sections `/parcels` gives for an action, ending with the
+`Result` of what the parcel leaves the supplement, followed by a section on
+its base action:
+
+```json
+{
+  "title": "Available area for supplement GRH11_26 within base action CLIG3_26",
+  "content": [
+    "The available area for GRH11_26 is 4 ha.",
+    "GRH11_26 is a supplement of CLIG3_26, which is selected on 5 ha.",
+    "The available area for GRH11_26 cannot be more than the applied area of CLIG3_26.",
+    "GRH11_26 cannot overlap with GRH8_26, also applied on CLIG3_26, so the area it uses is not available to GRH11_26.",
+    "GRH11_26 can overlap with GRH7_26, also applied on CLIG3_26."
+  ]
+}
+```
+
+The overlap lines name the other supplements applied on the base action:
+those it cannot stack with, whose area it cannot use, and those it can stack
+with (`SUPCO`). Each is there only when there are such supplements.
+
+The first line gives the available area reported: the smaller of what the
+parcel leaves the supplement and what its base action leaves it. The parcel's
+sections are worked out before the cap, so their `Result` is what the parcel
+leaves the supplement, not the figure reported. Without `fields`,
+the supplements have no `results`.
+
 ### Validating supplements
 
 `POST /api/v2/application/validate` checks each supplement measured by area
