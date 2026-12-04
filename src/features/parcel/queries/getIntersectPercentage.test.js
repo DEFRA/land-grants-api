@@ -1,5 +1,5 @@
 import { getIntersectPercentage } from './getIntersectPercentage.js'
-import { DATA_LAYER_TYPES } from '~/src/features/data-layers/queries/getDataLayer.query.js'
+import { DATA_LAYER_TYPES } from '~/src/features/data-layers/constants/data_layer.js'
 
 const params = (sheetId, parcelId) => ({
   sheetId,

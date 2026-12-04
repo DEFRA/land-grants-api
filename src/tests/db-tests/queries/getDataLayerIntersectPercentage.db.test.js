@@ -1,8 +1,6 @@
-import {
-  DATA_LAYER_TYPES,
-  getDataLayerQueryAccumulated
-} from '~/src/features/data-layers/queries/getDataLayer.query.js'
+import { getDataLayerQueryAccumulated } from '~/src/features/data-layers/queries/getDataLayer.query.js'
 import { connectToTestDatabase } from '~/src/tests/db-tests/setup/postgres.js'
+import { DATA_LAYER_TYPES } from '~/src/features/data-layers/constants/data_layer.js'
 
 describe('Get Data Layer Intersect Percentage Query', () => {
   let logger, connection

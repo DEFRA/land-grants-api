@@ -1,5 +1,4 @@
 import {
-  DATA_LAYER_TYPES,
   getDataLayerQueryAccumulated,
   getDataLayerQueryUnion
 } from '~/src/features/data-layers/queries/getDataLayer.query.js'
@@ -17,6 +16,12 @@ import {
   capSupplementAtBaseActions
 } from '../../application/service/supplement-base-actions.js'
 import { getLandCoversForAction } from '../../land-cover-codes/queries/getLandCoversForActions.query.js'
+import {
+  DATA_LAYER_TYPES,
+  MOORLAND,
+  SEVERELY_DISADVANTAGED_AREA
+} from '~/src/features/data-layers/constants/data_layer.js'
+import { getBoundaryIntersectionForLessFavouredArea } from '../../data-layers/queries/getBoundaryIntersectionForLessFavouredArea.query.js'
 
 const intersectionLayerStrategies = {
   moorland: async ({ landAction: { sheetId, parcelId }, db, logger }) => ({
@@ -81,6 +86,26 @@ const boundaryIntersection = {
       sheetId,
       parcelId,
       DATA_LAYER_TYPES.historic_features,
+      db,
+      logger
+    ),
+  moorland: async ({ landAction: { sheetId, parcelId }, db, logger }) =>
+    getBoundaryIntersectionForLessFavouredArea(
+      sheetId,
+      parcelId,
+      MOORLAND,
+      db,
+      logger
+    ),
+  severely_disadvantaged_area: async ({
+    landAction: { sheetId, parcelId },
+    db,
+    logger
+  }) =>
+    getBoundaryIntersectionForLessFavouredArea(
+      sheetId,
+      parcelId,
+      SEVERELY_DISADVANTAGED_AREA,
       db,
       logger
     )

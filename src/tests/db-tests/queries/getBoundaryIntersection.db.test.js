@@ -1,8 +1,6 @@
-import {
-  DATA_LAYER_TYPES,
-  getBoundaryIntersection
-} from '~/src/features/data-layers/queries/getBoundaryIntersection.query.js'
+import { getBoundaryIntersection } from '~/src/features/data-layers/queries/getBoundaryIntersection.query.js'
 import { connectToTestDatabase } from '~/src/tests/db-tests/setup/postgres.js'
+import { DATA_LAYER_TYPES } from '~/src/features/data-layers/constants/data_layer.js'
 
 describe('Get Boundary Intersection Query', () => {
   let logger, connection

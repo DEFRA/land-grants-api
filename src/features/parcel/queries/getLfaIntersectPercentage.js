@@ -1,4 +1,4 @@
-import { DATA_LAYER_TYPES } from '~/src/features/data-layers/queries/getDataLayer.query.js'
+import { DATA_LAYER_TYPES } from '~/src/features/data-layers/constants/data_layer.js'
 import { getIntersectPercentage } from '~/src/features/parcel/queries/getIntersectPercentage.js'
 
 const LFA_REF_CODES = ['D', 'S', 'M', 'MS', 'MD']
