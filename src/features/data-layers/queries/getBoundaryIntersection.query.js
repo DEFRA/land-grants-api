@@ -3,8 +3,6 @@ import {
   logInfo
 } from '~/src/features/common/helpers/logging/log-helpers.js'
 
-export { DATA_LAYER_TYPES } from './getDataLayer.query.js'
-
 // Clip the boundary to each feature before unioning, as getIntersectPercentage does:
 // unioning the full polygons first is slower and loses coincident stretches of boundary
 const boundaryIntersectionQuery = `

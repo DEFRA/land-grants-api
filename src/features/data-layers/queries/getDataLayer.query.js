@@ -4,12 +4,6 @@ import {
 } from '~/src/features/common/helpers/logging/log-helpers.js'
 import { sqmToHaRounded } from '~/src/features/common/helpers/measurement.js'
 
-export const DATA_LAYER_TYPES = {
-  sssi: 1,
-  less_favoured_areas: 2,
-  historic_features: 3
-}
-
 const accumulatedIntersectionAreaQuery = `
   SELECT
     COALESCE(SUM(ST_Area(ST_Intersection(p.geom, m.geom))::float8), 0) as sqm,

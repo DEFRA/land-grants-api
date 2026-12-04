@@ -1,7 +1,6 @@
 import { requirementProviders } from './dataProviders.js'
 import { REQUIRED_RULE_DATA } from './requiredRuleData.js'
 import {
-  DATA_LAYER_TYPES,
   getDataLayerQueryAccumulated,
   getDataLayerQueryUnion
 } from '~/src/features/data-layers/queries/getDataLayer.query.js'
@@ -10,6 +9,7 @@ import { getLandData } from '~/src/features/parcel/queries/getLandData.query.js'
 import { getLfaIntersectPercentage } from '~/src/features/parcel/queries/getLfaIntersectPercentage.js'
 import { getSdaIntersectPercentage } from '~/src/features/parcel/queries/getSdaIntersectPercentage.js'
 import { getBoundaryIntersection } from '~/src/features/data-layers/queries/getBoundaryIntersection.query.js'
+import { getBoundaryIntersectionForLessFavouredArea } from '~/src/features/data-layers/queries/getBoundaryIntersectionForLessFavouredArea.query.js'
 import { getAvailableArea } from '~/src/features/application/service/get-available-area.js'
 import { getLandCoversForParcel } from '~/src/features/parcel/queries/getLandCoversForParcel.query.js'
 import { getLandCoversForAction } from '~/src/features/land-cover-codes/queries/getLandCoversForActions.query.js'
@@ -18,6 +18,11 @@ import {
   getAreaLeftWithinBaseActions,
   capSupplementAtBaseActions
 } from '~/src/features/application/service/supplement-base-actions.js'
+import {
+  DATA_LAYER_TYPES,
+  MOORLAND,
+  SEVERELY_DISADVANTAGED_AREA
+} from '~/src/features/data-layers/constants/data_layer.js'
 
 vi.mock(
   '~/src/features/data-layers/queries/getDataLayer.query.js',
@@ -35,6 +40,9 @@ vi.mock('~/src/features/parcel/queries/getLandData.query.js')
 vi.mock('~/src/features/parcel/queries/getLfaIntersectPercentage.js')
 vi.mock('~/src/features/parcel/queries/getSdaIntersectPercentage.js')
 vi.mock('~/src/features/data-layers/queries/getBoundaryIntersection.query.js')
+vi.mock(
+  '~/src/features/data-layers/queries/getBoundaryIntersectionForLessFavouredArea.query.js'
+)
 vi.mock('~/src/features/application/service/get-available-area.js')
 vi.mock('~/src/features/parcel/queries/getLandCoversForParcel.query.js')
 vi.mock('~/src/features/application/service/supplement-base-actions.js')
@@ -44,7 +52,7 @@ vi.mock(
 
 describe('requirementProviders', () => {
   const db = {}
-  const logger = { warn: vi.fn() }
+  const logger = { warn: vi.fn(), error: vi.fn() }
   const action = { code: 'BND1', quantity: 50 }
   const actions = [{ code: 'BND1', applicationUnitOfMeasurement: 'm' }]
   const agreements = [{ actionCode: 'BND2', quantity: 200, unit: 'm' }]
@@ -205,32 +213,55 @@ describe('requirementProviders', () => {
       )
     })
 
-    it.each([['sssi'], ['historic_features']])(
-      'reads the %s boundary intersection',
+    it.each([
+      ['sssi', DATA_LAYER_TYPES.sssi],
+      ['historic_features', DATA_LAYER_TYPES.historic_features]
+    ])('reads the %s boundary intersection', async (layer, dataLayerType) => {
+      const intersection = { intersects: true }
+      getBoundaryIntersection.mockResolvedValue(intersection)
+
+      const value = await provider.fetch({ layer }, ctx)
+
+      expect(value).toBe(intersection)
+      expect(getBoundaryIntersection).toHaveBeenCalledWith(
+        'SH123',
+        '9456',
+        dataLayerType,
+        db,
+        logger
+      )
+    })
+
+    it.each([MOORLAND, SEVERELY_DISADVANTAGED_AREA])(
+      'reads the %s less favoured area boundary intersection',
       async (layer) => {
         const intersection = { intersects: true }
-        getBoundaryIntersection.mockResolvedValue(intersection)
+        getBoundaryIntersectionForLessFavouredArea.mockResolvedValue(
+          intersection
+        )
 
         const value = await provider.fetch({ layer }, ctx)
 
         expect(value).toBe(intersection)
-        expect(getBoundaryIntersection).toHaveBeenCalledWith(
+        expect(getBoundaryIntersectionForLessFavouredArea).toHaveBeenCalledWith(
           'SH123',
           '9456',
-          DATA_LAYER_TYPES[layer],
+          layer,
           db,
           logger
         )
+        expect(getBoundaryIntersection).not.toHaveBeenCalled()
       }
     )
 
     it('warns and resolves null for a layer with no strategy', async () => {
-      const value = await provider.fetch({ layer: 'moorland' }, ctx)
+      const value = await provider.fetch({ layer: 'unknown_layer' }, ctx)
 
       expect(value).toBeNull()
       expect(getBoundaryIntersection).not.toHaveBeenCalled()
+      expect(getBoundaryIntersectionForLessFavouredArea).not.toHaveBeenCalled()
       expect(logger.warn).toHaveBeenCalledWith(
-        "No boundary intersection strategy for data layer 'moorland'"
+        "No boundary intersection strategy for data layer 'unknown_layer'"
       )
     })
 
@@ -239,10 +270,16 @@ describe('requirementProviders', () => {
 
       provider.apply(application, { layer: 'sssi' }, { a: 1 })
       provider.apply(application, { layer: 'historic_features' }, { b: 2 })
+      provider.apply(
+        application,
+        { layer: 'severely_disadvantaged_area' },
+        { c: 3 }
+      )
 
       expect(application.landParcel.boundaryIntersections).toEqual({
         sssi: { a: 1 },
-        historic_features: { b: 2 }
+        historic_features: { b: 2 },
+        severely_disadvantaged_area: { c: 3 }
       })
     })
   })

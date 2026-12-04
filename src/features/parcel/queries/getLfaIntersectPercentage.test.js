@@ -1,6 +1,6 @@
 import { getLfaIntersectPercentage } from './getLfaIntersectPercentage.js'
 import { getIntersectPercentage } from './getIntersectPercentage.js'
-import { DATA_LAYER_TYPES } from '~/src/features/data-layers/queries/getDataLayer.query.js'
+import { DATA_LAYER_TYPES } from '~/src/features/data-layers/constants/data_layer.js'
 
 vi.mock('./getIntersectPercentage.js', () => ({
   getIntersectPercentage: vi.fn()

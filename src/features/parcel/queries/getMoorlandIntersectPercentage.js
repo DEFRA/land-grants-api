@@ -1,7 +1,6 @@
-import { DATA_LAYER_TYPES } from '~/src/features/data-layers/queries/getDataLayer.query.js'
 import { getIntersectPercentage } from '~/src/features/parcel/queries/getIntersectPercentage.js'
-
-const MOORLAND_REF_CODES = ['M', 'MS', 'MD']
+import { DATA_LAYER_TYPES } from '~/src/features/data-layers/constants/data_layer.js'
+import { MOORLAND_REF_CODES } from '../constants/less_favoured_areas.js'
 
 async function getMoorlandIntersectPercentage(sheetId, parcelId, db, logger) {
   return getIntersectPercentage(

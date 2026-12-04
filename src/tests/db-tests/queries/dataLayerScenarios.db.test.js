@@ -1,9 +1,7 @@
 import { connectToTestDatabase } from '~/src/tests/db-tests/setup/postgres.js'
 import { getDataLayerScenariosFixtures } from '~/src/tests/db-tests/setup/getDataLayerScenariosFixtures.js'
-import {
-  DATA_LAYER_TYPES,
-  getDataLayerQueryUnion
-} from '~/src/features/data-layers/queries/getDataLayer.query.js'
+import { getDataLayerQueryUnion } from '~/src/features/data-layers/queries/getDataLayer.query.js'
+import { DATA_LAYER_TYPES } from '~/src/features/data-layers/constants/data_layer.js'
 
 describe('Data Layer Scenarios', () => {
   let logger, connection
