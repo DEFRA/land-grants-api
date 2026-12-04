@@ -105,6 +105,29 @@ describe('parcelSupplementsSchema', () => {
   })
 })
 
+describe('parcelSupplementsSchema fields', () => {
+  const withFields = (fields) =>
+    parcelSupplementsSchema.validate({
+      sbi,
+      parcelId,
+      baseActionCode,
+      plannedActions,
+      fields
+    }).error
+
+  test('accepts actions.results, to explain each supplement', () => {
+    expect(withFields(['actions.results'])).toBeUndefined()
+  })
+
+  test('accepts no fields', () => {
+    expect(withFields([])).toBeUndefined()
+  })
+
+  test('rejects a field /parcels/supplements does not offer', () => {
+    expect(withFields(['size'])).toBeDefined()
+  })
+})
+
 describe('parcelSupplementsSuccessResponseSchema', () => {
   const supplement = {
     code: 'GRH7',
@@ -136,6 +159,23 @@ describe('parcelSupplementsSuccessResponseSchema', () => {
             code: 'no-availability',
             reason: 'There is no remaining availability for this action',
             metadata: {}
+          }
+        }
+      ])
+    )
+
+    expect(error).toBeUndefined()
+  })
+
+  test('accepts a supplement with its results', () => {
+    const { error } = parcelSupplementsSuccessResponseSchema.validate(
+      response([
+        {
+          ...supplement,
+          results: {
+            totalValidLandCoverSqm: 50000,
+            stacks: [],
+            explanations: [{ title: 'Base action', content: ['GRH7'] }]
           }
         }
       ])

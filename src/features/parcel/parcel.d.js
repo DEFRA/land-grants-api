@@ -28,8 +28,17 @@
  * @property {Record<string, string|undefined>} unitByActionCode - Configured unit of measurement by action code
  * @property {Set<string>} [actionCodesWithSupplements] - Codes of displayed actions that are a base for at least one displayed supplement action
  * @property {Record<string, number>} [availableAreaCapSqm] - The most an area action can have, in square metres, by action code, whatever the parcel leaves it: for a supplement, what its base actions leave it
+ * @property {Record<string, AreaCapExplanation>} [areaCapExplanations] - By action code, the explanation section for its cap
+ */
+
+/**
+ * The explanation section saying how an action's cap gives its available area.
+ * @callback AreaCapExplanation
+ * @param {number} parcelAvailableAreaSqm - What the land parcel leaves the action, in square metres
+ * @returns {ExplanationSection} The section
  */
 
 /**
  * @import { Action } from '~/src/features/actions/action.d.js'
+ * @import { ExplanationSection } from '~/src/features/available-area/explanations.d.js'
  */

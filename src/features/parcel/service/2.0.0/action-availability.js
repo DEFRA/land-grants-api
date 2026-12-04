@@ -22,6 +22,7 @@ import {
  * @import {Action} from '~/src/features/actions/action.d.js'
  * @import {ActionWithArea, AvailableAreaDataRequirements, AvailableAreaForActionLp, CompatibilityCheckFn} from '~/src/features/available-area/available-area.d.js'
  * @import {ActionWithLength, AvailableLength, SidednessByActionCode} from '~/src/features/available-length/available-length.d.js'
+ * @import {AreaCapExplanation} from '~/src/features/parcel/parcel.d.js'
  */
 
 /**
@@ -60,6 +61,7 @@ const capAvailableArea = (lpResult, areaCapSqm) =>
  * @param {boolean} context.showActionResults - Whether to show action results
  * @param {CompatibilityCheckFn} context.compatibilityCheckFn - The compatibility check function
  * @param {number} [context.areaCapSqm] - The most the action can have, in square metres, whatever the parcel leaves it
+ * @param {AreaCapExplanation} [context.areaCapExplanation] - The explanation section for the cap
  * @returns {ActionWithAvailability} The transformed action
  */
 function buildActionWithAvailableArea(
@@ -68,30 +70,40 @@ function buildActionWithAvailableArea(
   availableAreaDataRequirements,
   context
 ) {
-  const { showActionResults, compatibilityCheckFn, areaCapSqm } = context
+  const {
+    showActionResults,
+    compatibilityCheckFn,
+    areaCapSqm,
+    areaCapExplanation
+  } = context
 
-  const lpResult = capAvailableArea(
-    findMaximumAvailableArea(
-      action.code,
-      areaActions,
-      compatibilityCheckFn,
-      availableAreaDataRequirements
-    ),
-    areaCapSqm
+  const parcelResult = findMaximumAvailableArea(
+    action.code,
+    areaActions,
+    compatibilityCheckFn,
+    availableAreaDataRequirements
   )
+  const lpResult = capAvailableArea(parcelResult, areaCapSqm)
 
   const areaCalculation = {
     ...lpResult,
     unavailableReason: lpResult.feasible
       ? undefined
       : areaUnavailableReason(lpResult),
-    explanations: formatExplanationSections(lpResult.context, {
-      targetAction: action.code,
-      availableAreaSqm: lpResult.availableAreaSqm,
-      totalValidLandCoverSqm: lpResult.totalValidLandCoverSqm,
-      landCoverToString: availableAreaDataRequirements.landCoverToString,
-      feasible: lpResult.feasible
-    })
+    // The land parcel's sections end with what it leaves the action, before
+    // the cap; the cap's section then gives the area reported
+    explanations: [
+      ...formatExplanationSections(lpResult.context, {
+        targetAction: action.code,
+        availableAreaSqm: parcelResult.availableAreaSqm,
+        totalValidLandCoverSqm: lpResult.totalValidLandCoverSqm,
+        landCoverToString: availableAreaDataRequirements.landCoverToString,
+        feasible: lpResult.feasible
+      }),
+      ...(areaCapExplanation
+        ? [areaCapExplanation(parcelResult.availableAreaSqm)]
+        : [])
+    ]
   }
 
   return {
@@ -171,6 +183,7 @@ function buildActionWithAvailableLength(
  * @param {Logger} context.logger - The logger
  * @param {Map<string, Promise<unknown>>} [context.parcelDataCache] - Parcel data shared across the request's actions
  * @param {number} [context.areaCapSqm] - The most an area action can have, in square metres, whatever the parcel leaves it
+ * @param {AreaCapExplanation} [context.areaCapExplanation] - The explanation section for the cap
  * @returns {Promise<ActionWithAvailability>} The transformed action, and its available length when linear
  */
 export async function buildActionWithAvailability(
@@ -187,7 +200,8 @@ export async function buildActionWithAvailability(
     postgresDb,
     logger,
     parcelDataCache,
-    areaCapSqm
+    areaCapSqm,
+    areaCapExplanation
   } = context
   const unit = action.applicationUnitOfMeasurement
 
@@ -207,7 +221,12 @@ export async function buildActionWithAvailability(
       action,
       competingActions.area,
       availableAreaDataRequirements,
-      { showActionResults, compatibilityCheckFn, areaCapSqm }
+      {
+        showActionResults,
+        compatibilityCheckFn,
+        areaCapSqm,
+        areaCapExplanation
+      }
     )
   }
 
