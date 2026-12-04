@@ -344,6 +344,61 @@ describe('Parcel Supplements Controller 2.0.0', () => {
   })
 
   // The quantities selected are not rejected here: /application/validate checks them
+  describe('explanation', () => {
+    const withResults = (...plannedActions) => ({
+      plannedActions,
+      fields: ['actions.results']
+    })
+    const baseActionSection = (supplement) =>
+      supplement.results.explanations.find(
+        (section) => section.title === 'Base action'
+      )
+
+    test('is left out unless the results are asked for', async () => {
+      const grh7 = await supplementOf('GRH7', {})
+
+      expect(grh7.results).toBeUndefined()
+    })
+
+    test('explains the land parcel as /parcels does, then caps the supplement at its base action', async () => {
+      // Arrange: CLIG3 on 5 of the parcel's 10.0548 ha
+      const payload = withResults(ha('CLIG3', 5))
+
+      // Act
+      const grh7 = await supplementOf('GRH7', payload)
+
+      // Assert: the parcel leaves GRH7 all of it, CLIG3 only 5 ha
+      expect(grh7.availability.value).toBe(5)
+      expect(grh7.results.explanations.map((section) => section.title)).toEqual(
+        expect.arrayContaining(['Result', 'Base action'])
+      )
+      expect(grh7.results.explanations.at(-1)).toEqual({
+        title: 'Base action',
+        content: [
+          'GRH7 is a supplement of CLIG3, which is selected on 5 ha of this land parcel.',
+          'The available area for GRH7 cannot be more than the area of CLIG3 left to it.',
+          'No supplement selected on CLIG3 uses any of it, leaving 5 ha.',
+          `Available area for GRH7: 5 ha, the smaller of the ${parcelHa} ha the land parcel leaves it and the 5 ha left of CLIG3.`
+        ]
+      })
+    })
+
+    test('ends at the area reported, after the supplements already selected on the base action', async () => {
+      // Arrange: GRH7 takes 2 of CLIG3's 5 ha, which GRH8 cannot stack with
+      const payload = withResults(ha('CLIG3', 5), ha('GRH7', 2))
+
+      // Act
+      const grh8 = await supplementOf('GRH8', payload)
+
+      // Assert: 5 - 2 = 3 ha of CLIG3 left for GRH8
+      expect(grh8.availability.value).toBe(3)
+      expect(baseActionSection(grh8).content.slice(2)).toEqual([
+        'The supplements already selected on CLIG3, other than any GRH8 can stack with, use 2 ha of it, leaving 3 ha.',
+        `Available area for GRH8: 3 ha, the smaller of the ${(parcelHa - 2).toFixed(4)} ha the land parcel leaves it and the 3 ha left of CLIG3.`
+      ])
+    })
+  })
+
   test('should not reject the quantity of a selected supplement over the base action', async () => {
     const payload = selected(ha('GRH7', 12))
 

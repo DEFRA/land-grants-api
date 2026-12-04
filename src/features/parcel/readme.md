@@ -109,6 +109,30 @@ those on another base action leave it alone, but still compete for the
 parcel's land. So with CLIG3 on 4 ha and AGF1 on 3 ha, SPM3 is offered 4 ha
 when CLIG3 is asked about, and 3 ha when AGF1 is.
 
+### Explaining a supplement's availability
+
+With `"fields": ["actions.results"]`, as on `/parcels`, each supplement has the
+`results` of its calculation, with the `explanations` that walk through it.
+They are the sections `/parcels` gives for an action, ending with the
+`Result` of what the parcel leaves the supplement, followed by a `Base action`
+section that gives the availability reported:
+
+```json
+{
+  "title": "Base action",
+  "content": [
+    "GRH8_26 is a supplement of CLIG3_26, which is selected on 5 ha of this land parcel.",
+    "The available area for GRH8_26 cannot be more than the area of CLIG3_26 left to it.",
+    "The supplements already selected on CLIG3_26, other than any GRH8_26 can stack with, use 2 ha of it, leaving 3 ha.",
+    "Available area for GRH8_26: 3 ha, the smaller of the 8.0548 ha the land parcel leaves it and the 3 ha left of CLIG3_26."
+  ]
+}
+```
+
+The parcel's sections are worked out before the cap, so their `Result` is what
+the parcel leaves the supplement, not the figure reported. Without `fields`,
+the supplements have no `results`.
+
 ### Validating supplements
 
 `POST /api/v2/application/validate` checks each supplement measured by area

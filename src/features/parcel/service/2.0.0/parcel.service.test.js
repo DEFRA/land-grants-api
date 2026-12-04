@@ -360,6 +360,42 @@ describe('Parcel Service 2.0.0', () => {
         expect(actionAvailabilityFor('HEF1').availableAreaSqm).toBe(5000)
       })
 
+      test('explains the parcel result before the cap, then adds the cap section', async () => {
+        const parcelSection = { title: 'Result', content: ['From the parcel'] }
+        formatExplanationSections.mockReturnValue([parcelSection])
+        const capSection = { title: 'Cap', content: ['Capped'] }
+        const prepared = {
+          ...withCap({ UPL1: 2000 }),
+          areaCapExplanations: { UPL1: vi.fn(() => capSection) }
+        }
+
+        await getActionsForParcel(
+          mockParcel,
+          mockPayload,
+          true,
+          prepared,
+          mockCompatibilityCheckFn,
+          mockRequest,
+          []
+        )
+
+        expect(formatExplanationSections).toHaveBeenCalledWith(
+          {},
+          expect.objectContaining({
+            targetAction: 'UPL1',
+            availableAreaSqm: 5000
+          })
+        )
+        expect(prepared.areaCapExplanations.UPL1).toHaveBeenCalledWith(5000)
+        expect(actionAvailabilityFor('UPL1').explanations).toEqual([
+          parcelSection,
+          capSection
+        ])
+        expect(actionAvailabilityFor('HEF1').explanations).toEqual([
+          parcelSection
+        ])
+      })
+
       test('holds an action to a cap of nothing', async () => {
         await run({ UPL1: 0 })
 
