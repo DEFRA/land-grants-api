@@ -28,6 +28,9 @@ ELIGIBILITY_FILE="actions/actions_eligibility.csv"
 POSTGRES_CONTAINER="land-grants-api-land-grants-backend-postgres-1"
 QUEUE_URL="$AWS_ENDPOINT_URL/000000000000/grants_config_broker_update"
 RELEASE_TIMEOUT="${RELEASE_TIMEOUT:-120}"
+# The broker skips service auth only in its "local" environment (any other needs the CDP JWT
+# config), and only releases to the environment it runs in, so release.yml names the same one.
+BROKER_ENVIRONMENT="local"
 
 # ---------------------------------------------------------------------------
 # Splash / help
@@ -114,7 +117,7 @@ name: $GRANT_NAME
 version: $grant_version
 notes: Local test
 environments:
-  - name: dev
+  - name: $BROKER_ENVIRONMENT
     status: active
 EOF
   echo -e "  ${YELLOW}release.yml${RESET}   $config_dir/release.yml"
@@ -176,7 +179,7 @@ run_broker() {
   cd "$BROKER_DIR"
   PORT=3002 \
     AWS_ENDPOINT_URL=http://localhost:4566 \
-    ENVIRONMENT=dev \
+    ENVIRONMENT="$BROKER_ENVIRONMENT" \
     CONFIG_BUCKET_NAME=configs-bucket \
     MONGO_URI=mongodb://127.0.0.1:27017/ \
     SERVICE_VERSION="local-$(date +%s)" \
