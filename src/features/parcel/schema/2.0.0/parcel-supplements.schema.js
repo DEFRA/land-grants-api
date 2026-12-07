@@ -61,6 +61,12 @@ const parcelSupplementsSchema = Joi.object({
     .required()
     .description(
       'Every action selected on the parcel so far: the base actions, the other actions and the supplements selected, each supplement with the base action it sits on (baseActionCode)'
+    ),
+  fields: Joi.array()
+    .items(Joi.string().valid('actions.results'))
+    .optional()
+    .description(
+      "As on /parcels: 'actions.results' adds each supplement's results, with the explanation of how its available area was worked out"
     )
 }).custom(validateBaseAction)
 
@@ -82,4 +88,8 @@ export { parcelSupplementsSchema, parcelSupplementsSuccessResponseSchema }
 
 /**
  * @typedef {{actionCode: string, quantity: number, unit: string, baseActionCode?: string}} PlannedAction
+ */
+
+/**
+ * @typedef {{sbi: string, parcelId: string, baseActionCode: string, plannedActions: PlannedAction[], fields?: string[]}} ParcelSupplementsPayload
  */
