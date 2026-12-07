@@ -13,6 +13,7 @@ import parcelIntersectionDoesNotExceedMaximumForDataLayerSchema from './parcel-i
 import supplementHasBaseActionSchema from './supplement-has-base-action/supplement-has-base-action.schema.js'
 import sssiConsentRequiredSchema from './sssi-consent-required/sssi-consent-required.schema.js'
 import totalAreaNotExceedLandParcelsWoodlandManagementPlanSchema from './woodland-total-area/woodland-total-area.schema.js'
+import boundaryIntersectionWithDataLayerSchema from './boundary-intersection-with-data-layer/boundary-intersection-with-data-layer.schema.js'
 
 // Keyed the same way as ./index.js. Rules that take no config use Joi.forbidden()
 export const configSchemaByRuleKey = {
@@ -38,5 +39,7 @@ export const configSchemaByRuleKey = {
   'sssi-consent-required-1.0.0': sssiConsentRequiredSchema,
   'supplement-has-base-action-1.0.0': supplementHasBaseActionSchema,
   'total-area-not-exceed-land-parcels-woodland-management-plan-1.0.0':
-    totalAreaNotExceedLandParcelsWoodlandManagementPlanSchema
+    totalAreaNotExceedLandParcelsWoodlandManagementPlanSchema,
+  'boundary-intersection-with-data-layer-1.0.0':
+    boundaryIntersectionWithDataLayerSchema
 }

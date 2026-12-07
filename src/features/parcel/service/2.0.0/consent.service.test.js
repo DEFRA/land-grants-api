@@ -1,10 +1,10 @@
 import { addSssiConsentRequired, addHeferRequired } from './consent.service.js'
 import {
-  DATA_LAYER_TYPES,
   getDataLayerQueryAccumulated,
   getDataLayerQueryUnion
 } from '~/src/features/data-layers/queries/getDataLayer.query.js'
 import { getBoundaryIntersection } from '~/src/features/data-layers/queries/getBoundaryIntersection.query.js'
+import { DATA_LAYER_TYPES } from '~/src/features/data-layers/constants/data_layer.js'
 
 vi.mock('~/src/features/data-layers/queries/getDataLayer.query.js')
 vi.mock('~/src/features/data-layers/queries/getBoundaryIntersection.query.js')

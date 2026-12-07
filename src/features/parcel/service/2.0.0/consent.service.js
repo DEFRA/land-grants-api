@@ -1,8 +1,8 @@
 import {
-  DATA_LAYER_TYPES,
   getDataLayerQueryAccumulated,
   getDataLayerQueryUnion
 } from '~/src/features/data-layers/queries/getDataLayer.query.js'
+import { DATA_LAYER_TYPES } from '~/src/features/data-layers/constants/data_layer.js'
 import { getBoundaryIntersection } from '~/src/features/data-layers/queries/getBoundaryIntersection.query.js'
 import { METERS } from '~/src/features/common/constants/unit_type.js'
 import { executeSingleRuleForEnabledActions } from '~/src/features/rules-engine/rulesEngine.js'

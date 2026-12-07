@@ -16,7 +16,8 @@ const sources = [
   'features/common/constants/unit_type.js',
   'features/rules-engine/rules/rule-key.js',
   'features/rules-engine/rules/**/schemas.js',
-  'features/rules-engine/rules/**/*.schema.js'
+  'features/rules-engine/rules/**/*.schema.js',
+  'features/data-layers/constants/data_layer.js'
 ]
 
 rmSync(dist, { recursive: true, force: true })

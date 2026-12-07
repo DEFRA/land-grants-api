@@ -1,12 +1,13 @@
 import { configSchemaByRuleKey, ruleSchema } from './schemas.js'
 import { rules } from './index.js'
+import { DATA_LAYER_NAMES } from '~/src/features/data-layers/constants/data_layer.js'
 
 // Real rule keys, since the schema only accepts rules the engine has
 const ruleRunByName = {
   name: 'sssi-consent-required',
   description: 'example description',
   config: {
-    layerName: 'example layer name',
+    layerName: DATA_LAYER_NAMES[0],
     caveatDescription: 'example caveat description',
     tolerancePercent: 1
   }
@@ -95,7 +96,7 @@ describe('ruleSchema', () => {
     test('rejects a missing config field', () => {
       const { error } = ruleSchema.validate({
         ...ruleRunByName,
-        config: { layerName: 'example layer name' }
+        config: { layerName: DATA_LAYER_NAMES[0] }
       })
 
       expect(error?.message).toContain('"config.caveatDescription" is required')

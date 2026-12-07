@@ -1,7 +1,6 @@
-import { DATA_LAYER_TYPES } from '~/src/features/data-layers/queries/getDataLayer.query.js'
 import { getIntersectPercentage } from '~/src/features/parcel/queries/getIntersectPercentage.js'
-
-const SDA_REF_CODES = ['S', 'MS']
+import { DATA_LAYER_TYPES } from '~/src/features/data-layers/constants/data_layer.js'
+import { SDA_REF_CODES } from '../constants/less_favoured_areas.js'
 
 async function getSdaIntersectPercentage(sheetId, parcelId, db, logger) {
   return getIntersectPercentage(
