@@ -377,28 +377,24 @@ describe('Parcel Supplements Controller 2.0.0', () => {
         title: 'Available area for supplement GRH7 within base action CLIG3',
         content: [
           'The available area for GRH7 is 5 ha.',
-          'GRH7 is a supplement of CLIG3, which is selected on 5 ha.',
+          'GRH7 is a supplement of CLIG3, which is applied to 5 ha.',
           'The available area for GRH7 cannot be more than the applied area of CLIG3.'
         ]
       })
     })
 
-    test('names the supplements selected on the base action that the supplement can and cannot stack with', async () => {
-      // Arrange: GRH7 and GRH8 on CLIG3; GRH11 stacks with GRH7 (SUPCO), not GRH8
-      const payload = withResults(ha('CLIG3', 5), ha('GRH7', 2), ha('GRH8', 1))
+    test('gives the area reported, after the supplements already selected on the base action', async () => {
+      // Arrange: GRH7 takes 2 of CLIG3's 5 ha, which GRH8 cannot stack with
+      const payload = withResults(ha('CLIG3', 5), ha('GRH7', 2))
 
       // Act
-      const grh11 = await supplementOf('GRH11', payload)
+      const grh8 = await supplementOf('GRH8', payload)
 
-      // Assert: GRH8's 1 ha is not left to it, GRH7's 2 ha is
-      expect(grh11.availability.value).toBe(4)
-      expect(baseActionSection(grh11).content).toEqual([
-        'The available area for GRH11 is 4 ha.',
-        'GRH11 is a supplement of CLIG3, which is selected on 5 ha.',
-        'The available area for GRH11 cannot be more than the applied area of CLIG3.',
-        'GRH11 cannot overlap with GRH8, also applied on CLIG3, so the area it uses is not available to GRH11.',
-        'GRH11 can overlap with GRH7, also applied on CLIG3.'
-      ])
+      // Assert: 5 - 2 = 3 ha of CLIG3 left for GRH8
+      expect(grh8.availability.value).toBe(3)
+      expect(baseActionSection(grh8).content[0]).toBe(
+        'The available area for GRH8 is 3 ha.'
+      )
     })
   })
 

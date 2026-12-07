@@ -8,11 +8,10 @@ const NO_BASE_CODES = new Set()
 
 /**
  * How each supplement's cap gives its available area: the base action's area,
- * and the supplements selected on it that the supplement can and cannot stack with.
+ * and what the supplements selected on it leave the supplement.
  * @param {Action[]} supplementActions - The supplements of the base action
  * @param {string} baseActionCode - The base action
  * @param {ActionWithArea[]} areaActionsOnBase - The base action and the planned supplements on it
- * @param {CompatibilityCheckFn} compatibilityCheckFn - The compatibility check
  * @param {Record<string, number>} availableAreaCapSqm - What the base action leaves each supplement, in square metres
  * @returns {Record<string, AreaCapExplanation>} The explanation section of each supplement's cap
  */
@@ -20,35 +19,26 @@ const explainAreaCaps = (
   supplementActions,
   baseActionCode,
   areaActionsOnBase,
-  compatibilityCheckFn,
   availableAreaCapSqm
 ) => {
   const baseAreaSqm = areaActionsOnBase
     .filter((action) => action.actionCode === baseActionCode)
     .reduce((total, action) => total + action.areaSqm, 0)
-  const selectedSupplementCodes = [
-    ...new Set(
-      areaActionsOnBase
-        .map((action) => action.actionCode)
-        .filter((actionCode) => actionCode !== baseActionCode)
-    )
-  ]
 
   return Object.fromEntries(
-    supplementActions.map(({ code }) => {
-      const others = selectedSupplementCodes.filter((other) => other !== code)
-      return [
-        code,
-        (/** @type {number} */ parcelAvailableAreaSqm) =>
-          supplementBaseActionSection(
-            code,
-            { code: baseActionCode, areaSqm: baseAreaSqm },
-            others.filter((other) => compatibilityCheckFn(code, other)),
-            others.filter((other) => !compatibilityCheckFn(code, other)),
-            Math.min(parcelAvailableAreaSqm, availableAreaCapSqm[code])
-          )
-      ]
-    })
+    supplementActions.map(({ code }) => [
+      code,
+      (/** @type {number} */ parcelAvailableAreaSqm) =>
+        supplementBaseActionSection(
+          code,
+          {
+            code: baseActionCode,
+            areaSqm: baseAreaSqm,
+            areaLeftSqm: availableAreaCapSqm[code]
+          },
+          parcelAvailableAreaSqm
+        )
+    ])
   )
 }
 
@@ -145,7 +135,6 @@ export async function getSupplementsWithAvailability({
     supplementActions,
     baseActionCode,
     areaActionsOnBase,
-    compatibilityCheckFn,
     availableAreaCapSqm
   )
 

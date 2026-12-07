@@ -119,20 +119,14 @@ its base action:
 
 ```json
 {
-  "title": "Available area for supplement GRH11_26 within base action CLIG3_26",
+  "title": "Available area for supplement GRH8_26 within base action CLIG3_26",
   "content": [
-    "The available area for GRH11_26 is 4 ha.",
-    "GRH11_26 is a supplement of CLIG3_26, which is selected on 5 ha.",
-    "The available area for GRH11_26 cannot be more than the applied area of CLIG3_26.",
-    "GRH11_26 cannot overlap with GRH8_26, also applied on CLIG3_26, so the area it uses is not available to GRH11_26.",
-    "GRH11_26 can overlap with GRH7_26, also applied on CLIG3_26."
+    "The available area for GRH8_26 is 3 ha.",
+    "GRH8_26 is a supplement of CLIG3_26, which is applied to 5 ha.",
+    "The available area for GRH8_26 cannot be more than the applied area of CLIG3_26."
   ]
 }
 ```
-
-The overlap lines name the other supplements applied on the base action:
-those it cannot stack with, whose area it cannot use, and those it can stack
-with (`SUPCO`). Each is there only when there are such supplements.
 
 The first line gives the available area reported: the smaller of what the
 parcel leaves the supplement and what its base action leaves it. The parcel's
