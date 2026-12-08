@@ -142,10 +142,12 @@ describe('capSupplementAtBaseActions', () => {
       explanations: [
         { title: 'Result', content: ['From the parcel'] },
         {
-          title: 'Base action',
+          title:
+            'Available area for supplement GRH7_26 within base action CLIG3_26',
           content: [
-            'GRH7_26 is a supplement of CLIG3_26, applied for on 5 ha of this land parcel.',
-            'Its available area is capped at what its base action leaves it: 5 ha.'
+            'The available area for GRH7_26 is 5 ha.',
+            'GRH7_26 is a supplement of CLIG3_26, which is applied to 5 ha.',
+            'The available area for GRH7_26 cannot be more than the applied area of CLIG3_26.'
           ]
         }
       ]
@@ -161,9 +163,9 @@ describe('capSupplementAtBaseActions', () => {
     )
 
     expect(held.availableAreaSqm).toBe(30000)
-    expect(held.explanations.at(-1).content).toEqual([
-      'GRH7_26 is a supplement of CLIG3_26, applied for on 5 ha of this land parcel.'
-    ])
+    expect(held.explanations.at(-1).content[0]).toBe(
+      'The available area for GRH7_26 is 3 ha.'
+    )
   })
 
   test('lets a supplement with several base actions use them all', () => {
@@ -179,8 +181,22 @@ describe('capSupplementAtBaseActions', () => {
           ]
         },
         80000
-      ).availableAreaSqm
-    ).toBe(80000)
+      )
+    ).toMatchObject({
+      availableAreaSqm: 80000,
+      explanations: [
+        { title: 'Result' },
+        {
+          title:
+            'Available area for supplement SPM3_26 within base action CLIG3_26 and AGF1_26',
+          content: [
+            'The available area for SPM3_26 is 8 ha.',
+            'SPM3_26 is a supplement of CLIG3_26 and AGF1_26, which is applied to 8 ha.',
+            'The available area for SPM3_26 cannot be more than the applied area of CLIG3_26 and AGF1_26.'
+          ]
+        }
+      ]
+    })
   })
 
   test.each([
@@ -206,7 +222,10 @@ describe('capSupplementAtBaseActions', () => {
       )
 
       expect(held.availableAreaSqm).toBe(0)
-      expect(held.explanations.at(-1).content[0]).toBe(line)
+      expect(held.explanations.at(-1).content.slice(0, 2)).toEqual([
+        'The available area for GRH7_26 is 0 ha.',
+        line
+      ])
     }
   )
 
@@ -224,11 +243,12 @@ describe('capSupplementAtBaseActions', () => {
       explanations: [
         { title: 'Result', content: ['From the parcel'] },
         {
-          title: 'Base action',
+          title:
+            'Available area for supplement GRH8_26 within base action CLIG3_26',
           content: [
-            'GRH8_26 is a supplement of CLIG3_26, applied for on 9 ha of this land parcel.',
-            'The other supplements applied for on it, which GRH8_26 cannot stack with, leave 3 ha of it.',
-            'Its available area is capped at what its base action leaves it: 3 ha.'
+            'The available area for GRH8_26 is 3 ha.',
+            'GRH8_26 is a supplement of CLIG3_26, which is applied to 9 ha.',
+            'The available area for GRH8_26 cannot be more than the applied area of CLIG3_26.'
           ]
         }
       ]
