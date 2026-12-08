@@ -156,8 +156,9 @@ against the same two figures, using the compatibility matrix:
 
   The figure is capped at what its base actions leave it by the
   `AVAILABLE_AREA` data provider, for every supplement in the matrix, whatever
-  its configured rules. Its explanations gain a "Base action" section saying
-  so. The rule's reason is the usual one, "The amount of land must be the same
+  its configured rules. Its explanations end with the same section on its base
+  action as on `/parcels/supplements` (see above), naming every base action of
+  it applied for on the parcel. The rule's reason is the usual one, "The amount of land must be the same
   as or less than the available area". `/parcels` is not capped: it lists
   actions before anything is applied for.
 

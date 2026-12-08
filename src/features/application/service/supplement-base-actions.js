@@ -1,6 +1,7 @@
 import { findAvailableAreaWithinBaseActions } from '~/src/features/available-area/availableAreaWithinBaseActions.js'
 import { listOf } from '~/src/features/common/helpers/list-of.js'
 import { sqmToHaRounded } from '~/src/features/common/helpers/measurement.js'
+import { supplementBaseActionSection } from '~/src/features/parcel/service/2.0.0/supplement-explanation.js'
 import { otherAreaActionsOnParcel } from './get-available-area.js'
 
 /**
@@ -68,7 +69,8 @@ export const getAreaLeftWithinBaseActions = (
  * the parcel leave it, once the other supplements on them have their share,
  * so cap its available area at that.
  * With none on the parcel, that area is 0.
- * The section added to the explanations says why.
+ * The section added to the explanations says why, worded as on
+ * /parcels/supplements.
  * @param {AvailableArea} availableArea - What the parcel leaves the supplement
  * @param {string} code - The supplement
  * @param {SupplementBaseActions} supplementBaseActions - Its base actions
@@ -89,14 +91,28 @@ export const capSupplementAtBaseActions = (
     availableArea.availableAreaSqm,
     areaLeftWithinBaseActionsSqm
   )
-  const isCapped = availableAreaSqm < availableArea.availableAreaSqm
   const baseCodesOnParcel = [
     ...new Set(onParcel.map((base) => base.actionCode))
   ]
 
+  // The same section /parcels/supplements gives, naming every base action on
+  // the parcel, or, with none, those it could sit on
+  const section = supplementBaseActionSection(
+    code,
+    {
+      code:
+        onParcel.length > 0
+          ? listOf(baseCodesOnParcel, 'and')
+          : listOf(baseCodes, 'or'),
+      areaSqm: totalBaseAreaSqm,
+      areaLeftSqm: areaLeftWithinBaseActionsSqm
+    },
+    availableArea.availableAreaSqm
+  )
+
   let baseActionLine
   if (onParcel.length > 0) {
-    baseActionLine = `${code} is a supplement of ${listOf(baseCodesOnParcel, 'and')}, applied for on ${sqmToHaRounded(totalBaseAreaSqm)} ha of this land parcel.`
+    baseActionLine = section.content[1]
   } else if (baseCodes.length === 1) {
     baseActionLine = `${code} is a supplement of ${baseCodes[0]}, which is not applied for on this land parcel in this application.`
   } else {
@@ -110,20 +126,10 @@ export const capSupplementAtBaseActions = (
     explanations: [
       ...(availableArea.explanations ?? []),
       {
-        title: 'Base action',
-        content: [
-          baseActionLine,
-          ...(areaLeftWithinBaseActionsSqm < totalBaseAreaSqm
-            ? [
-                `The other supplements applied for on it, which ${code} cannot stack with, leave ${sqmToHaRounded(areaLeftWithinBaseActionsSqm)} ha of it.`
-              ]
-            : []),
-          ...(isCapped
-            ? [
-                `Its available area is capped at what its base action leaves it: ${sqmToHaRounded(availableAreaSqm)} ha.`
-              ]
-            : [])
-        ]
+        ...section,
+        content: section.content.map((line, index) =>
+          index === 1 ? baseActionLine : line
+        )
       }
     ]
   }
