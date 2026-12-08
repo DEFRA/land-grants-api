@@ -1,5 +1,6 @@
 import {
   actionResultTransformer,
+  actionValidationResultsTransformer,
   applicationDataTransformer,
   applicationValidationRunTransformer
 } from './application.transformer.js'
@@ -44,6 +45,20 @@ describe('actionResultTransformer', () => {
       },
       availableLength: null,
       rules: [{ rule: 'test rule' }]
+    })
+  })
+
+  test('should give the base action a supplement is applied to', () => {
+    const result = actionResultTransformer({
+      action: { code: 'SPM3_26', quantity: 3, baseActionCode: 'AGF1_26' },
+      actions: [{ code: 'SPM3_26', semanticVersion: '1.0.0' }],
+      availableArea: null,
+      ruleResult: { passed: true, results: [] }
+    })
+
+    expect(result).toMatchObject({
+      code: 'SPM3_26',
+      baseActionCode: 'AGF1_26'
     })
   })
 
@@ -409,5 +424,49 @@ describe('applicationValidationRunTransformer', () => {
     )
 
     expect(result).toEqual([])
+  })
+})
+
+describe('actionValidationResultsTransformer', () => {
+  test('should give each supplement the base action it is applied to', () => {
+    expect(
+      actionValidationResultsTransformer([
+        {
+          sheetId: 'SD6743',
+          parcelId: '8083',
+          actions: [
+            {
+              code: 'CLIG3_26',
+              actionConfigVersion: '1.0.0',
+              rules: [{ name: 'rule', passed: true }]
+            },
+            {
+              code: 'SPM3_26',
+              baseActionCode: 'CLIG3_26',
+              actionConfigVersion: '1.0.0',
+              rules: [{ name: 'rule', passed: false }]
+            }
+          ]
+        }
+      ])
+    ).toEqual([
+      {
+        actionCode: 'CLIG3_26',
+        sheetId: 'SD6743',
+        parcelId: '8083',
+        hasPassed: true,
+        rules: [{ name: 'rule', passed: true }],
+        version: '1.0.0'
+      },
+      {
+        actionCode: 'SPM3_26',
+        baseActionCode: 'CLIG3_26',
+        sheetId: 'SD6743',
+        parcelId: '8083',
+        hasPassed: false,
+        rules: [{ name: 'rule', passed: false }],
+        version: '1.0.0'
+      }
+    ])
   })
 })

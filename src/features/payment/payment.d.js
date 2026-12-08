@@ -10,6 +10,7 @@
  * @typedef {object} LandActionEntry
  * @property {string} code
  * @property {number} quantity
+ * @property {string} [baseActionCode] - For a supplement, the base action it is applied to
  */
 
 /**

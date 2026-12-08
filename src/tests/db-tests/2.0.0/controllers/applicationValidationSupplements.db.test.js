@@ -45,12 +45,20 @@ const parcelId = '8973'
 
 const ha = (code, quantity) => ({ code, quantity })
 
+// A supplement, applied to the base action it names
+const on = (baseActionCode, code, quantity) => ({
+  code,
+  quantity,
+  baseActionCode
+})
+
 describe('Application validation of supplements', () => {
   const compatibilitySource = 'applicationValidationSupplements.db.test'
   let connection
 
   // Real 2026 rows:
   // - CLIG3_26 is a base for GRH7_26, GRH8_26 and SPM3_26
+  // - CAGF1 is made a base for SPM3_26 here, so SPM3_26 has two
   // - CLIG3_26 and CAGF1 can share land; CAGF1 has no row with the supplements
   // - GRH7_26 and SPM3_26 can stack (SUPCO); GRH7_26 and GRH8_26 cannot
   // The codes differ from the other DB tests' because the matrix rows are
@@ -65,7 +73,8 @@ describe('Application validation of supplements', () => {
       [
         ['CLIG3_26', 'GRH7_26'],
         ['CLIG3_26', 'GRH8_26'],
-        ['CLIG3_26', 'SPM3_26']
+        ['CLIG3_26', 'SPM3_26'],
+        ['CAGF1', 'SPM3_26']
       ],
       { type: 'SUPBAS' }
     )
@@ -124,28 +133,120 @@ describe('Application validation of supplements', () => {
     return data
   }
 
+  // An action in the response, by its code and, for a supplement on one of
+  // several base actions, the base action it is applied to
+  const actionOf = (data, code, baseActionCode) =>
+    data.actions.find(
+      (a) =>
+        a.actionCode === code &&
+        (baseActionCode === undefined || a.baseActionCode === baseActionCode)
+    )
+
   // The result of each rule of an action, by rule name
-  const rulesOf = (data, code) =>
+  const rulesOf = (data, code, baseActionCode) =>
     Object.fromEntries(
-      data.actions
-        .find((a) => a.actionCode === code)
-        .rules.map((rule) => [rule.name, rule.passed])
+      actionOf(data, code, baseActionCode).rules.map((rule) => [
+        rule.name,
+        rule.passed
+      ])
     )
 
   // The reason of an action's rule
-  const reasonOf = (data, code, name) =>
-    data.actions
-      .find((a) => a.actionCode === code)
-      .rules.find((rule) => rule.name === name).reason
+  const reasonOf = (data, code, name, baseActionCode) =>
+    actionOf(data, code, baseActionCode).rules.find(
+      (rule) => rule.name === name
+    ).reason
 
   test('makes no supplement checks on an action that is not a supplement', async () => {
-    const data = await validate([ha('CLIG3_26', 5), ha('GRH7_26', 5)])
+    const data = await validate([
+      ha('CLIG3_26', 5),
+      on('CLIG3_26', 'GRH7_26', 5)
+    ])
 
     expect(rulesOf(data, 'CLIG3_26')).toEqual({ [PARCEL_AREA_RULE]: true })
   })
 
+  test('passes a supplement applied to the base action it names, giving it back', async () => {
+    // AC1
+    const data = await validate([
+      ha('CLIG3_26', 5),
+      on('CLIG3_26', 'GRH7_26', 5)
+    ])
+
+    expect(data.valid).toBe(true)
+    expect(actionOf(data, 'GRH7_26').baseActionCode).toBe('CLIG3_26')
+    expect(reasonOf(data, 'GRH7_26', HAS_BASE_RULE)).toBe(
+      'GRH7_26 is applied for alongside its base action, CLIG3_26'
+    )
+  })
+
+  test('fails a supplement that does not say which base action it is applied to', async () => {
+    // AC2
+    const data = await validate([ha('CLIG3_26', 5), ha('GRH7_26', 5)])
+
+    expect(data.valid).toBe(false)
+    expect(rulesOf(data, 'GRH7_26')).toEqual({
+      [PARCEL_AREA_RULE]: false,
+      [HAS_BASE_RULE]: false
+    })
+    expect(reasonOf(data, 'GRH7_26', HAS_BASE_RULE)).toBe(
+      'GRH7_26 must be applied to a base action'
+    )
+  })
+
+  test('fails a supplement applied to an action that is not one of its base actions', async () => {
+    // AC3: CAGF1 is on the parcel, but is not a base action of GRH7_26
+    const data = await validate([
+      ha('CLIG3_26', 5),
+      ha('CAGF1', 4),
+      on('CAGF1', 'GRH7_26', 4)
+    ])
+
+    expect(data.valid).toBe(false)
+    expect(rulesOf(data, 'GRH7_26')).toEqual({
+      [PARCEL_AREA_RULE]: false,
+      [HAS_BASE_RULE]: false
+    })
+    expect(reasonOf(data, 'GRH7_26', HAS_BASE_RULE)).toBe(
+      'GRH7_26 cannot be applied to CAGF1, as it is not one of its base actions'
+    )
+  })
+
+  test('validates the same supplement on two base actions as two actions, each held to its own base action', async () => {
+    // SPM3_26 on 5 ha of CLIG3_26 and on 5 ha of CAGF1, which has only 4 ha
+    const data = await validate([
+      ha('CLIG3_26', 5),
+      ha('CAGF1', 4),
+      on('CLIG3_26', 'SPM3_26', 5),
+      on('CAGF1', 'SPM3_26', 5)
+    ])
+
+    expect(rulesOf(data, 'SPM3_26', 'CLIG3_26')).toEqual({
+      [PARCEL_AREA_RULE]: true,
+      [HAS_BASE_RULE]: true
+    })
+    expect(rulesOf(data, 'SPM3_26', 'CAGF1')).toEqual({
+      [PARCEL_AREA_RULE]: false,
+      [HAS_BASE_RULE]: true
+    })
+    expect(reasonOf(data, 'SPM3_26', HAS_BASE_RULE, 'CAGF1')).toBe(
+      'SPM3_26 is applied for alongside its base action, CAGF1'
+    )
+  })
+
+  test('passes the same supplement on each of two base actions, within each', async () => {
+    const data = await validate([
+      ha('CLIG3_26', 5),
+      ha('CAGF1', 4),
+      on('CLIG3_26', 'SPM3_26', 5),
+      on('CAGF1', 'SPM3_26', 4)
+    ])
+
+    expect(data.valid).toBe(true)
+  })
+
   test('fails a supplement applied for without its base action', async () => {
-    const data = await validate([ha('CAGF1', 4), ha('GRH7_26', 4)])
+    const data = await validate([ha('CAGF1', 4), on('CLIG3_26', 'GRH7_26', 4)])
 
     expect(data.valid).toBe(false)
     // With no base action on the parcel, the supplement has no area either
@@ -165,13 +266,16 @@ describe('Application validation of supplements', () => {
     ])
 
     // CAGF1 is on the parcel, but GRH7_26's base action CLIG3_26 is not
-    const data = await validate([ha('CAGF1', 4), ha('GRH7_26', 4)])
+    const data = await validate([ha('CAGF1', 4), on('CLIG3_26', 'GRH7_26', 4)])
 
     expect(rulesOf(data, 'GRH7_26')).toEqual({ [PARCEL_AREA_RULE]: false })
   })
 
   test('fails a supplement over the area of its base action', async () => {
-    const data = await validate([ha('CLIG3_26', 5), ha('GRH7_26', 5.0001)])
+    const data = await validate([
+      ha('CLIG3_26', 5),
+      on('CLIG3_26', 'GRH7_26', 5.0001)
+    ])
 
     expect(data.valid).toBe(false)
     expect(rulesOf(data, 'GRH7_26')).toEqual({
@@ -186,7 +290,7 @@ describe('Application validation of supplements', () => {
   test.each(['GRH7_26', 'GRH8_26'])(
     'passes %s on the whole of its base action',
     async (code) => {
-      const data = await validate([ha('CLIG3_26', 5), ha(code, 5)])
+      const data = await validate([ha('CLIG3_26', 5), on('CLIG3_26', code, 5)])
 
       expect(data.valid).toBe(true)
       expect(rulesOf(data, code)).toEqual({
@@ -202,8 +306,8 @@ describe('Application validation of supplements', () => {
   test('passes supplements that can exist side by side within the base action but which cannot stack one upon another', async () => {
     const data = await validate([
       ha('CLIG3_26', 9),
-      ha('GRH7_26', 6),
-      ha('GRH8_26', 3)
+      on('CLIG3_26', 'GRH7_26', 6),
+      on('CLIG3_26', 'GRH8_26', 3)
     ])
 
     expect(data.valid).toBe(true)
@@ -217,7 +321,7 @@ describe('Application validation of supplements', () => {
     const data = await validate([
       ha('CLIG3_26', 9),
       ha('CAGF1', 4),
-      ha('GRH7_26', 7)
+      on('CLIG3_26', 'GRH7_26', 7)
     ])
 
     expect(data.valid).toBe(false)
@@ -231,8 +335,8 @@ describe('Application validation of supplements', () => {
     // 6 + 4 ha fits the 10.0548 ha parcel, but not the 9 ha of CLIG3_26
     const data = await validate([
       ha('CLIG3_26', 9),
-      ha('GRH7_26', 6),
-      ha('GRH8_26', 4)
+      on('CLIG3_26', 'GRH7_26', 6),
+      on('CLIG3_26', 'GRH8_26', 4)
     ])
 
     expect(data.valid).toBe(false)
@@ -247,8 +351,8 @@ describe('Application validation of supplements', () => {
   test('passes supplements that can stack on the whole base action', async () => {
     const data = await validate([
       ha('CLIG3_26', 9),
-      ha('GRH7_26', 9),
-      ha('SPM3_26', 9)
+      on('CLIG3_26', 'GRH7_26', 9),
+      on('CLIG3_26', 'SPM3_26', 9)
     ])
 
     expect(data.valid).toBe(true)
@@ -267,7 +371,7 @@ describe('Application validation of supplements', () => {
       ]
     })
 
-    const data = await validate([ha('GRH7_26', 4)])
+    const data = await validate([on('CLIG3_26', 'GRH7_26', 4)])
 
     expect(data.valid).toBe(false)
     expect(rulesOf(data, 'GRH7_26')).toEqual({

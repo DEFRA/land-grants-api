@@ -15,7 +15,8 @@ const applicationValidationSchema = Joi.object({
             Joi.object({
               code: Joi.string().required(),
               quantity: Joi.number().positive().required(),
-              version: Joi.string().optional()
+              version: Joi.string().optional(),
+              baseActionCode: Joi.string().optional()
             })
           )
           .required()

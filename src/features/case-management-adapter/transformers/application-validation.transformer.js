@@ -142,7 +142,9 @@ const createActionDetails = (action) => {
   }
 
   return createDetailsComponent(
-    action.code,
+    action.baseActionCode
+      ? `${action.code} on base action ${action.baseActionCode}`
+      : action.code,
     actionItems,
     DETAILS_SUMMARY_TEXT_CLASSES,
     [createStatusComponent(action.hasPassed)]

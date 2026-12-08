@@ -234,7 +234,7 @@ export const requirementProviders = {
       application.actionLandCovers = value
     }
   },
-  [REQUIRED_RULE_DATA.SUPPLEMENT_BASE_ACTIONS]: {
+  [REQUIRED_RULE_DATA.SUPPLEMENT_BASE_ACTION]: {
     dedupeKey: () => 'supplementBaseActions',
     fetch: (
       _req,

@@ -136,45 +136,65 @@ the supplements have no `results`.
 
 ### Validating supplements
 
-`POST /api/v2/application/validate` checks each supplement measured by area
-against the same two figures, using the compatibility matrix:
+`POST /api/v2/application/validate` takes, on each supplement, the code of the
+base action it is applied to (`baseActionCode`), applied for on the same
+parcel:
+
+```json
+{
+  "sheetId": "SD6743",
+  "parcelId": "6292",
+  "actions": [
+    { "code": "CLIG3_26", "quantity": 5 },
+    { "code": "CAGF1", "quantity": 4 },
+    { "code": "SPM3_26", "quantity": 5, "baseActionCode": "CLIG3_26" },
+    { "code": "SPM3_26", "quantity": 4, "baseActionCode": "CAGF1" }
+  ]
+}
+```
+
+A supplement applied to two base actions is two actions, each with its own
+quantity and base action, validated apart. Each comes back with its
+`baseActionCode`, and case management heads each with it, e.g. "SPM3_26 on base
+action CLIG3_26". `baseActionCode` is ignored on an action that is not a
+supplement.
+
+Each supplement measured by area is checked against the same two figures, using
+the compatibility matrix:
 
 - **Its area.** The supplement's configured
   `applied-for-total-or-partial-available-area` rule checks its quantity
   against the smaller of:
   - what the parcel leaves it: the parcel-level calculation, with every other
-    action applied for on the parcel and the existing agreements competing for
-    its land;
-  - what its base actions applied for on the same parcel, in the same
-    application, leave it once the other supplements applied for on them have
-    their share. This is the calculation `/parcels/supplements` uses
-    (`findAvailableAreaWithinBaseActions`): GRH7_26 on 6 ha of 9 ha of
-    CLIG3_26 leaves GRH8_26 3 ha, while SPM3_26, which stacks with GRH7_26,
-    still has the whole 9 ha. A supplement with several of its bases on the
-    parcel can use all of them; their areas are taken to be separate. With
-    none, it has no area.
+    action applied for on the parcel, the same supplement on another base action
+    among them, and the existing agreements competing for its land;
+  - what the base action it is applied to leaves it once the other supplements
+    applied to that base action have their share. This is the calculation
+    `/parcels/supplements` uses (`findAvailableAreaWithinBaseActions`): GRH7_26
+    on 6 ha of 9 ha of CLIG3_26 leaves GRH8_26 3 ha, while SPM3_26, which
+    stacks with GRH7_26, still has the whole 9 ha. Supplements applied to
+    another base action leave it alone. A supplement that does not say which
+    base action it is applied to, is applied to an action that is not one of
+    its base actions, or whose base action is not applied for on the parcel,
+    has no area.
 
-  The figure is capped at what its base actions leave it by the
+  The figure is capped at what its base action leaves it by the
   `AVAILABLE_AREA` data provider, for every supplement in the matrix, whatever
   its configured rules. Its explanations end with the same section on its base
-  action as on `/parcels/supplements` (see above), naming every base action of
-  it applied for on the parcel. The rule's reason is the usual one, "The amount of land must be the same
-  as or less than the available area". `/parcels` is not capped: it lists
-  actions before anything is applied for.
+  action as on `/parcels/supplements` (see above), or, without one, say why.
+  The rule's reason is the usual one, "The amount of land must be the same as
+  or less than the available area". `/parcels` is not capped: it lists actions
+  before anything is applied for.
 
 - **Its base action.** The
   [`supplement-has-base-action`](../rules-engine/rules/1.0.0/supplement-has-base-action/supplement-has-base-action.md)
   rule, configured on each supplement in grants-config-land-grants, checks that
-  one of its base actions is applied for on the same parcel, in the same
+  the supplement says which base action it is applied to, that it is one of its
+  `SUPBAS` bases, and that it is applied for on the same parcel, in the same
   application. A base action held only in an existing agreement does not
-  count. The reason names the base actions, e.g. "GRH7_26 requires the base
-  action CLIG3_26 on the same land parcel". It needs what is applied for, so
-  `/parcels` doesn't run it.
+  count. It needs what is applied for, so `/parcels` doesn't run it.
 
-A supplement fails when any of its rules fails. Unlike `/parcels/supplements`,
-the validate request does not say which base action a supplement sits on, so a
-supplement with several of its bases on the parcel is checked against all of
-them.
+A supplement fails when any of its rules fails.
 
 ### Compatibility types
 

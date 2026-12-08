@@ -32,6 +32,39 @@ describe('Application Validation Schema', () => {
       expect(error).toBeUndefined()
     })
 
+    it('should accept the base action a supplement is applied to', () => {
+      const data = {
+        ...validData,
+        landActions: [
+          {
+            sheetId: 'sheet-1',
+            parcelId: 'parcel-1',
+            actions: [
+              { code: 'CLIG3_26', quantity: 5 },
+              { code: 'SPM3_26', quantity: 5, baseActionCode: 'CLIG3_26' }
+            ]
+          }
+        ]
+      }
+      const { error } = applicationValidationSchema.validate(data)
+      expect(error).toBeUndefined()
+    })
+
+    it('should reject a base action code that is not a string', () => {
+      const data = {
+        ...validData,
+        landActions: [
+          {
+            sheetId: 'sheet-1',
+            parcelId: 'parcel-1',
+            actions: [{ code: 'SPM3_26', quantity: 5, baseActionCode: 1 }]
+          }
+        ]
+      }
+      const { error } = applicationValidationSchema.validate(data)
+      expect(error.details[0].message).toContain('baseActionCode')
+    })
+
     it('should require applicationId', () => {
       const data = { ...validData }
       delete data.applicationId

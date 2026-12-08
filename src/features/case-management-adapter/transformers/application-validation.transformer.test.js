@@ -90,6 +90,42 @@ describe('applicationValidationRunToCaseManagement', () => {
     expect(result[4].summaryItems[0].text).toBe('ACTION2')
   })
 
+  test('should tell the same supplement on two base actions apart', () => {
+    const result = applicationValidationRunToCaseManagement({
+      sbi,
+      date: '2025-09-30T08:29:21.263Z',
+      hasPassed: true,
+      parcelLevelResults: [
+        {
+          sheetId: 'SD6743',
+          parcelId: '8083',
+          actions: [
+            {
+              code: 'SPM3_26',
+              baseActionCode: 'CLIG3_26',
+              hasPassed: true,
+              rules: []
+            },
+            {
+              code: 'SPM3_26',
+              baseActionCode: 'AGF1_26',
+              hasPassed: true,
+              rules: []
+            }
+          ]
+        }
+      ],
+      applicationLevelResults: {}
+    })
+
+    expect(result[2].summaryItems[0].text).toBe(
+      'SPM3_26 on base action CLIG3_26'
+    )
+    expect(result[3].summaryItems[0].text).toBe(
+      'SPM3_26 on base action AGF1_26'
+    )
+  })
+
   test('should handle parcel with no actions', () => {
     const input = {
       sbi,
