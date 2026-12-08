@@ -93,6 +93,31 @@ describe('getSupplementsWithAvailability', () => {
     expect(capHaFor('GRH8')).toBe(10)
   })
 
+  test('explains each cap by the base action, its area and what is left of it', async () => {
+    const grh7 = { actionCode: 'GRH7', quantity: 4, unit: 'ha' }
+
+    await supplementsFor({ plannedActions: [baseAction, grh7] })
+
+    const { content } = callFor('GRH8')[3].areaCapExplanations.GRH8(80000)
+    expect(content).toEqual([
+      'The available area for GRH8 is 6 ha.',
+      'GRH8 is a supplement of CLIG3, which is applied to 10 ha.',
+      'The available area for GRH8 cannot be more than the applied area of CLIG3.'
+    ])
+  })
+
+  test.each([
+    [true, true],
+    [undefined, false]
+  ])(
+    'asks the calculation for results when showActionResults is %s',
+    async (showActionResults, expected) => {
+      await supplementsFor({ showActionResults })
+
+      expect(callFor('GRH7')[2]).toBe(expected)
+    }
+  )
+
   test('works out the base action area from square metres', async () => {
     await supplementsFor({
       plannedActions: [{ actionCode: 'CLIG3', quantity: 25000, unit: 'sqm' }]

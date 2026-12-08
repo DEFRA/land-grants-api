@@ -344,6 +344,60 @@ describe('Parcel Supplements Controller 2.0.0', () => {
   })
 
   // The quantities selected are not rejected here: /application/validate checks them
+  describe('explanation', () => {
+    const withResults = (...plannedActions) => ({
+      plannedActions,
+      fields: ['actions.results']
+    })
+    const baseActionSection = (supplement) =>
+      supplement.results.explanations.at(-1)
+
+    test('is left out unless the results are asked for', async () => {
+      const grh7 = await supplementOf('GRH7', {})
+
+      expect(grh7.results).toBeUndefined()
+    })
+
+    test('explains the land parcel as /parcels does, then caps the supplement at its base action', async () => {
+      // Arrange: CLIG3 on 5 of the parcel's 10.0548 ha
+      const payload = withResults(ha('CLIG3', 5))
+
+      // Act
+      const grh7 = await supplementOf('GRH7', payload)
+
+      // Assert: the parcel leaves GRH7 all of it, CLIG3 only 5 ha
+      expect(grh7.availability.value).toBe(5)
+      expect(grh7.results.explanations.map((section) => section.title)).toEqual(
+        expect.arrayContaining([
+          'Result',
+          'Available area for supplement GRH7 within base action CLIG3'
+        ])
+      )
+      expect(baseActionSection(grh7)).toEqual({
+        title: 'Available area for supplement GRH7 within base action CLIG3',
+        content: [
+          'The available area for GRH7 is 5 ha.',
+          'GRH7 is a supplement of CLIG3, which is applied to 5 ha.',
+          'The available area for GRH7 cannot be more than the applied area of CLIG3.'
+        ]
+      })
+    })
+
+    test('gives the area reported, after the supplements already selected on the base action', async () => {
+      // Arrange: GRH7 takes 2 of CLIG3's 5 ha, which GRH8 cannot stack with
+      const payload = withResults(ha('CLIG3', 5), ha('GRH7', 2))
+
+      // Act
+      const grh8 = await supplementOf('GRH8', payload)
+
+      // Assert: 5 - 2 = 3 ha of CLIG3 left for GRH8
+      expect(grh8.availability.value).toBe(3)
+      expect(baseActionSection(grh8).content[0]).toBe(
+        'The available area for GRH8 is 3 ha.'
+      )
+    })
+  })
+
   test('should not reject the quantity of a selected supplement over the base action', async () => {
     const payload = selected(ha('GRH7', 12))
 

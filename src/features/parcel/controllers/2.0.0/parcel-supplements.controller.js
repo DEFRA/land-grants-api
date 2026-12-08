@@ -72,14 +72,14 @@ const validatePlannedSupplements = (plannedActions, baseCodesBySupplement) => {
  * The parcel and the supplements of the base action, each with its
  * availability, or the error when the request asks for something we can't give.
  * @param {import('@hapi/hapi').Request} request - Hapi request object
- * @param {{sbi: string, parcelId: string, baseActionCode: string, plannedActions: PlannedAction[]}} payload - The request payload
+ * @param {ParcelSupplementsPayload} payload - The request payload
  * @param {string} defraIdToken - The end user's Defra ID token
  * @param {object} context - The log context
  * @returns {Promise<{parcel: LandParcelDb, supplements: object[]} | import('@hapi/boom').Boom>} The parcel and its supplements, or the error
  */
 const findSupplements = async (
   request,
-  { sbi, parcelId, baseActionCode, plannedActions },
+  { sbi, parcelId, baseActionCode, plannedActions, fields = [] },
   defraIdToken,
   context
 ) => {
@@ -128,6 +128,7 @@ const findSupplements = async (
     baseCodesBySupplement,
     unitByActionCode: getUnitByActionCode(enabledActions),
     compatibilityCheckFn,
+    showActionResults: fields.includes('actions.results'),
     // Read only when the base action has supplements to work out
     getAgreements: () =>
       getCurrentAgreements(request, sbi, parcel, defraIdToken),
@@ -147,7 +148,7 @@ const ParcelSupplementsControllerV2 = {
     tags: ['api'],
     description: 'Get the supplementary actions for the selected base action',
     notes:
-      "Returns the supplements of the selected base action on the land parcel, each with its availability: how much it could cover, given every other action selected on the parcel (the supplements among them) and the business's existing agreements, and no more than what the base action has left for it once the supplements on it have their share. Like /parcels, it reports what is available and does not judge the quantities selected: /application/validate checks those. The base action must be in plannedActions, as an area, and each planned supplement can name the base action it sits on (baseActionCode).",
+      "Returns the supplements of the selected base action on the land parcel, each with its availability: how much it could cover, given every other action selected on the parcel (the supplements among them) and the business's existing agreements, and no more than what the base action has left for it once the supplements on it have their share. Like /parcels, it reports what is available and does not judge the quantities selected: /application/validate checks those. With fields ['actions.results'], each supplement's results explain how its available area was worked out, ending with its base action's area. The base action must be in plannedActions, as an area, and each planned supplement can name the base action it sits on (baseActionCode).",
     validate: {
       payload: parcelSupplementsSchema
     },
@@ -168,10 +169,7 @@ const ParcelSupplementsControllerV2 = {
    * @returns {Promise<import('@hapi/hapi').ResponseObject | import('@hapi/boom').Boom>} Supplements response
    */
   handler: async (request, h) => {
-    const payload =
-      /** @type {{sbi: string, parcelId: string, baseActionCode: string, plannedActions: PlannedAction[]}} */ (
-        request.payload
-      )
+    const payload = /** @type {ParcelSupplementsPayload} */ (request.payload)
     const { parcelId, baseActionCode, plannedActions } = payload
     const context = {
       parcelId,
@@ -233,5 +231,5 @@ export { ParcelSupplementsControllerV2 }
  * @import { ServerRoute } from '@hapi/hapi'
  * @import { AgreementAction } from '~/src/features/agreements/agreements.d.js'
  * @import { LandParcelDb } from '~/src/features/parcel/parcel.d.js'
- * @import { PlannedAction } from '~/src/features/parcel/schema/2.0.0/parcel-supplements.schema.js'
+ * @import { PlannedAction, ParcelSupplementsPayload } from '~/src/features/parcel/schema/2.0.0/parcel-supplements.schema.js'
  */
