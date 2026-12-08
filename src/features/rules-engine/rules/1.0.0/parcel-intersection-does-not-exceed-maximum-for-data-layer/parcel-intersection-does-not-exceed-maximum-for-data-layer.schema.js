@@ -1,5 +1,5 @@
 import Joi from 'joi'
-import { DATA_LAYER_NAMES } from '~/src/features/data-layers/constants/data_layer.js'
+import { DATA_LAYER_NAMES } from '../../../../data-layers/constants/data_layer.js'
 
 export default Joi.object({
   layerName: Joi.string()
