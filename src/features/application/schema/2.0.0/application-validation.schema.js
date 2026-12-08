@@ -6,6 +6,7 @@ const applicationValidationResponseSchemaV2 = Joi.object({
   actions: Joi.array().items(
     Joi.object({
       actionCode: Joi.string().required(),
+      baseActionCode: Joi.string(),
       description: Joi.string(),
       sheetId: Joi.string().required(),
       parcelId: Joi.string().required(),

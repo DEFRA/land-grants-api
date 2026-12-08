@@ -349,7 +349,11 @@ describe('requirementProviders', () => {
 
     it('holds a supplement to its base actions when validating', async () => {
       const availableArea = { availableAreaSqm: 5000 }
-      const supplementBaseActions = { baseCodes: ['CLIG3_26'], onParcel: [] }
+      const supplementBaseActions = {
+        baseCodes: ['CLIG3_26'],
+        baseActionCode: 'CLIG3_26',
+        baseAction: null
+      }
       const held = { availableAreaSqm: 0 }
       const baseCodesBySupplement = new Map([
         [action.code, new Set(['CLIG3_26'])]
@@ -520,7 +524,11 @@ describe('requirementProviders', () => {
   describe('SUPPLEMENT_BASE_ACTIONS', () => {
     const provider =
       requirementProviders[REQUIRED_RULE_DATA.SUPPLEMENT_BASE_ACTIONS]
-    const supplementBaseActions = { baseCodes: ['CLIG3_26'], onParcel: [] }
+    const supplementBaseActions = {
+      baseCodes: ['CLIG3_26'],
+      baseActionCode: 'CLIG3_26',
+      baseAction: null
+    }
 
     it('dedupes to a single fetch', () => {
       expect(provider.dedupeKey({})).toBe('supplementBaseActions')

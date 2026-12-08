@@ -51,6 +51,7 @@ export const actionResultTransformer = ({
   return {
     hasPassed: ruleResult.passed,
     code: action.code,
+    ...(action.baseActionCode && { baseActionCode: action.baseActionCode }),
     actionConfigVersion: actionConfig?.semanticVersion,
     availableArea: availableAreaResult,
     availableLength: availableLengthResult,
@@ -84,6 +85,9 @@ export const actionValidationResultsTransformer = (parcelResults) => {
     parcel.actions.flatMap((action) => {
       return {
         actionCode: action.code,
+        ...(action.baseActionCode && {
+          baseActionCode: action.baseActionCode
+        }),
         sheetId: parcel.sheetId,
         parcelId: parcel.parcelId,
         hasPassed: action.rules.every((rule) => rule.passed),

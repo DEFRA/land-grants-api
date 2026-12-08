@@ -1,4 +1,4 @@
-import { listOf } from '~/src/features/common/helpers/list-of.js'
+import { supplementBaseActionProblem } from '~/src/features/application/service/supplement-base-actions.js'
 import { REQUIRED_RULE_DATA } from '~/src/features/rules-engine/services/requiredRuleData.js'
 
 /**
@@ -6,7 +6,8 @@ import { REQUIRED_RULE_DATA } from '~/src/features/rules-engine/services/require
  * @import { ActionRule } from '~/src/features/actions/action.d.js'
  */
 
-// A supplement is applied for on the same parcel as one of its base actions, in the same application.
+// A supplement says which of its base actions it is applied to, and that base
+// action is applied for on the same parcel, in the same application.
 
 const EXPLANATION_TITLE = 'Base action'
 
@@ -22,10 +23,9 @@ export const supplementHasBaseAction = {
     { type: REQUIRED_RULE_DATA.SUPPLEMENT_BASE_ACTIONS }
   ],
   execute: (application, rule) => {
-    const {
-      actionCodeAppliedFor: code,
-      supplementBaseActions: { baseCodes, onParcel }
-    } = /** @type {Required<RuleEngineApplication>} */ (application)
+    const { actionCodeAppliedFor: code, supplementBaseActions } =
+      /** @type {Required<RuleEngineApplication>} */ (application)
+    const { baseCodes, baseActionCode } = supplementBaseActions
     const { name, description } = rule
 
     if (baseCodes.length === 0) {
@@ -43,40 +43,27 @@ export const supplementHasBaseAction = {
       }
     }
 
-    if (onParcel.length === 0) {
+    const problem = supplementBaseActionProblem(code, supplementBaseActions)
+    if (problem) {
       return {
         name,
         passed: false,
         description,
-        reason: `${code} requires the base action ${listOf(baseCodes, 'or')} on the same land parcel`,
-        explanations: [
-          {
-            title: EXPLANATION_TITLE,
-            lines: [
-              baseCodes.length === 1
-                ? `${code} is a supplement of ${baseCodes[0]}, which is not applied for on this land parcel in this application.`
-                : `${code} is a supplement of ${listOf(baseCodes, 'or')}, none of which is applied for on this land parcel in this application.`
-            ]
-          }
-        ]
+        reason: problem.reason,
+        explanations: [{ title: EXPLANATION_TITLE, lines: [problem.line] }]
       }
     }
-
-    const codesOnParcel = [...new Set(onParcel.map((base) => base.actionCode))]
-    const baseCodesOnParcel = listOf(codesOnParcel, 'and')
-    const baseActions =
-      codesOnParcel.length === 1 ? 'base action' : 'base actions'
 
     return {
       name,
       passed: true,
       description,
-      reason: `${code} is applied for alongside its ${baseActions}, ${baseCodesOnParcel}`,
+      reason: `${code} is applied for alongside its base action, ${baseActionCode}`,
       explanations: [
         {
           title: EXPLANATION_TITLE,
           lines: [
-            `${code} is a supplement of ${baseCodesOnParcel}, applied for on this land parcel.`
+            `${code} is a supplement of ${baseActionCode}, applied for on this land parcel.`
           ]
         }
       ]

@@ -25,7 +25,11 @@ const actions = [
   'SPM3_26'
 ].map((code) => enabled(code))
 
-const applied = (code, quantity) => ({ code, quantity })
+const applied = (code, quantity, baseActionCode) => ({
+  code,
+  quantity,
+  ...(baseActionCode && { baseActionCode })
+})
 
 const onParcel = (appliedOnParcel) => ({
   sheetId: 'SD6154',
@@ -33,11 +37,16 @@ const onParcel = (appliedOnParcel) => ({
   actions: appliedOnParcel
 })
 
-const baseActionsOf = (code, appliedOnParcel, enabledActions = actions) => {
+const baseActionsOf = (
+  code,
+  appliedOnParcel,
+  enabledActions = actions,
+  which = 0
+) => {
   const landAction = onParcel(appliedOnParcel)
 
   return getSupplementBaseActions(
-    landAction.actions.find((a) => a.code === code),
+    landAction.actions.filter((a) => a.code === code)[which],
     landAction,
     enabledActions,
     baseCodesBySupplement
@@ -45,23 +54,55 @@ const baseActionsOf = (code, appliedOnParcel, enabledActions = actions) => {
 }
 
 describe('getSupplementBaseActions', () => {
-  test('gives the base action applied for on the parcel, in square metres', () => {
+  test('gives the base action it is applied to, applied for on the parcel, in square metres', () => {
     expect(
       baseActionsOf('GRH7_26', [
         applied('CLIG3_26', 5),
         applied('CAGF1', 3),
-        applied('GRH7_26', 4)
+        applied('GRH7_26', 4, 'CLIG3_26')
       ])
     ).toEqual({
       baseCodes: ['CLIG3_26'],
-      onParcel: [{ actionCode: 'CLIG3_26', areaSqm: 50000 }]
+      baseActionCode: 'CLIG3_26',
+      baseAction: { actionCode: 'CLIG3_26', areaSqm: 50000 }
     })
   })
 
-  test('gives none on the parcel for a supplement applied for without its base action', () => {
+  test('gives no base action when it is not applied for on the parcel', () => {
     expect(
-      baseActionsOf('GRH7_26', [applied('CAGF1', 10), applied('GRH7_26', 4)])
-    ).toEqual({ baseCodes: ['CLIG3_26'], onParcel: [] })
+      baseActionsOf('GRH7_26', [
+        applied('CAGF1', 10),
+        applied('GRH7_26', 4, 'CLIG3_26')
+      ])
+    ).toEqual({
+      baseCodes: ['CLIG3_26'],
+      baseActionCode: 'CLIG3_26',
+      baseAction: null
+    })
+  })
+
+  test('gives no base action when the supplement does not say which it is applied to', () => {
+    expect(
+      baseActionsOf('GRH7_26', [applied('CLIG3_26', 5), applied('GRH7_26', 4)])
+    ).toEqual({
+      baseCodes: ['CLIG3_26'],
+      baseActionCode: undefined,
+      baseAction: null
+    })
+  })
+
+  test('gives no base action when the one it is applied to is not one of its bases', () => {
+    expect(
+      baseActionsOf('GRH7_26', [
+        applied('CLIG3_26', 5),
+        applied('CAGF1', 3),
+        applied('GRH7_26', 3, 'CAGF1')
+      ])
+    ).toEqual({
+      baseCodes: ['CLIG3_26'],
+      baseActionCode: 'CAGF1',
+      baseAction: null
+    })
   })
 
   test('names only the base actions we offer', () => {
@@ -77,43 +118,36 @@ describe('getSupplementBaseActions', () => {
     ).toEqual(['CLIG3_26', 'AGF1_26', 'OFM1_26'])
   })
 
-  test('gives every one of its base actions on the parcel', () => {
-    expect(
-      baseActionsOf('SPM3_26', [
-        applied('CLIG3_26', 5),
-        applied('AGF1_26', 3),
-        applied('SPM3_26', 8)
-      ]).onParcel
-    ).toEqual([
-      { actionCode: 'CLIG3_26', areaSqm: 50000 },
-      { actionCode: 'AGF1_26', areaSqm: 30000 }
-    ])
-  })
+  test('gives each of the same supplement on two base actions its own base action', () => {
+    const appliedOnParcel = [
+      applied('CLIG3_26', 5),
+      applied('AGF1_26', 3),
+      applied('SPM3_26', 5, 'CLIG3_26'),
+      applied('SPM3_26', 3, 'AGF1_26')
+    ]
 
-  test("leaves out another supplement's base action", () => {
     expect(
-      baseActionsOf('GRH7_26', [
-        applied('AGF1_26', 3),
-        applied('SPM3_26', 1),
-        applied('GRH7_26', 1)
-      ]).onParcel
-    ).toEqual([])
+      baseActionsOf('SPM3_26', appliedOnParcel, actions, 0).baseAction
+    ).toEqual({ actionCode: 'CLIG3_26', areaSqm: 50000 })
+    expect(
+      baseActionsOf('SPM3_26', appliedOnParcel, actions, 1).baseAction
+    ).toEqual({ actionCode: 'AGF1_26', areaSqm: 30000 })
   })
 
   test('keeps a base action measured in square metres as it is', () => {
     expect(
       baseActionsOf(
         'GRH7_26',
-        [applied('CLIG3_26', 5000), applied('GRH7_26', 1)],
+        [applied('CLIG3_26', 5000), applied('GRH7_26', 1, 'CLIG3_26')],
         [enabled('CLIG3_26', 'sqm'), enabled('GRH7_26')]
-      ).onParcel
-    ).toEqual([{ actionCode: 'CLIG3_26', areaSqm: 5000 }])
+      ).baseAction
+    ).toEqual({ actionCode: 'CLIG3_26', areaSqm: 5000 })
   })
 
   test('gives no base actions for an action that is not a supplement', () => {
     expect(
       baseActionsOf('CLIG3_26', [applied('CLIG3_26', 5), applied('GRH7_26', 4)])
-    ).toEqual({ baseCodes: [], onParcel: [] })
+    ).toEqual({ baseCodes: [], baseActionCode: undefined, baseAction: null })
   })
 })
 
@@ -125,7 +159,8 @@ describe('capSupplementAtBaseActions', () => {
   })
   const clig3 = (areaSqm) => ({
     baseCodes: ['CLIG3_26'],
-    onParcel: [{ actionCode: 'CLIG3_26', areaSqm }]
+    baseActionCode: 'CLIG3_26',
+    baseAction: { actionCode: 'CLIG3_26', areaSqm }
   })
 
   test('holds a supplement to the area of its base action, saying why', () => {
@@ -168,31 +203,29 @@ describe('capSupplementAtBaseActions', () => {
     )
   })
 
-  test('lets a supplement with several base actions use them all', () => {
+  test('names only the base action a supplement with several is applied to', () => {
     expect(
       capSupplementAtBaseActions(
         parcelLeaves(100000),
         'SPM3_26',
         {
           baseCodes: ['CLIG3_26', 'AGF1_26'],
-          onParcel: [
-            { actionCode: 'CLIG3_26', areaSqm: 50000 },
-            { actionCode: 'AGF1_26', areaSqm: 30000 }
-          ]
+          baseActionCode: 'AGF1_26',
+          baseAction: { actionCode: 'AGF1_26', areaSqm: 30000 }
         },
-        80000
+        30000
       )
     ).toMatchObject({
-      availableAreaSqm: 80000,
+      availableAreaSqm: 30000,
       explanations: [
         { title: 'Result' },
         {
           title:
-            'Available area for supplement SPM3_26 within base action CLIG3_26 and AGF1_26',
+            'Available area for supplement SPM3_26 within base action AGF1_26',
           content: [
-            'The available area for SPM3_26 is 8 ha.',
-            'SPM3_26 is a supplement of CLIG3_26 and AGF1_26, which is applied to 8 ha.',
-            'The available area for SPM3_26 cannot be more than the applied area of CLIG3_26 and AGF1_26.'
+            'The available area for SPM3_26 is 3 ha.',
+            'SPM3_26 is a supplement of AGF1_26, which is applied to 3 ha.',
+            'The available area for SPM3_26 cannot be more than the applied area of AGF1_26.'
           ]
         }
       ]
@@ -201,29 +234,41 @@ describe('capSupplementAtBaseActions', () => {
 
   test.each([
     [
-      ['CLIG3_26'],
-      'GRH7_26 is a supplement of CLIG3_26, which is not applied for on this land parcel in this application.'
+      'it does not say which base action it is applied to',
+      { baseCodes: ['CLIG3_26', 'AGF1_26'], baseAction: null },
+      'Available area for supplement SPM3_26 within base action CLIG3_26 or AGF1_26',
+      'SPM3_26 is a supplement of CLIG3_26 or AGF1_26, but does not say which base action it is applied to.'
     ],
     [
-      ['CLIG3_26', 'AGF1_26'],
-      'GRH7_26 is a supplement of CLIG3_26 or AGF1_26, none of which is applied for on this land parcel in this application.'
+      'the action it is applied to is not one of its base actions',
+      { baseCodes: ['CLIG3_26'], baseActionCode: 'CAGF1', baseAction: null },
+      'Available area for supplement SPM3_26 within base action CAGF1',
+      'SPM3_26 is a supplement of CLIG3_26, not of CAGF1.'
+    ],
+    [
+      'its base action is not applied for on the parcel',
+      {
+        baseCodes: ['CLIG3_26'],
+        baseActionCode: 'CLIG3_26',
+        baseAction: null
+      },
+      'Available area for supplement SPM3_26 within base action CLIG3_26',
+      'SPM3_26 is applied to CLIG3_26, which is not applied for on this land parcel in this application.'
     ]
   ])(
-    'leaves a supplement without its base action on the parcel no area',
-    (baseCodes, line) => {
+    'leaves a supplement no area when %s',
+    (_case, supplementBaseActions, title, line) => {
       const held = capSupplementAtBaseActions(
         parcelLeaves(100000),
-        'GRH7_26',
-        {
-          baseCodes,
-          onParcel: []
-        },
+        'SPM3_26',
+        supplementBaseActions,
         0
       )
 
       expect(held.availableAreaSqm).toBe(0)
+      expect(held.explanations.at(-1).title).toBe(title)
       expect(held.explanations.at(-1).content.slice(0, 2)).toEqual([
-        'The available area for GRH7_26 is 0 ha.',
+        'The available area for SPM3_26 is 0 ha.',
         line
       ])
     }
@@ -276,11 +321,11 @@ describe('getAreaLeftWithinBaseActions', () => {
   const compatibilityCheckFn = (a, b) =>
     sharing.some(([x, y]) => (x === a && y === b) || (x === b && y === a))
 
-  const leftFor = (code, appliedOnParcel) => {
+  const leftFor = (code, appliedOnParcel, which = 0) => {
     const landAction = onParcel(appliedOnParcel)
 
     return getAreaLeftWithinBaseActions(
-      landAction.actions.find((a) => a.code === code),
+      landAction.actions.filter((a) => a.code === code)[which],
       landAction,
       actions,
       supplementsOfClig3,
@@ -290,7 +335,10 @@ describe('getAreaLeftWithinBaseActions', () => {
 
   test('gives a supplement all of its base action when no other supplement is on it', () => {
     expect(
-      leftFor('GRH7_26', [applied('CLIG3_26', 5), applied('GRH7_26', 5)])
+      leftFor('GRH7_26', [
+        applied('CLIG3_26', 5),
+        applied('GRH7_26', 5, 'CLIG3_26')
+      ])
     ).toBeCloseTo(50000)
   })
 
@@ -298,8 +346,8 @@ describe('getAreaLeftWithinBaseActions', () => {
     expect(
       leftFor('GRH8_26', [
         applied('CLIG3_26', 9),
-        applied('GRH7_26', 6),
-        applied('GRH8_26', 4)
+        applied('GRH7_26', 6, 'CLIG3_26'),
+        applied('GRH8_26', 4, 'CLIG3_26')
       ])
     ).toBeCloseTo(30000)
   })
@@ -308,25 +356,67 @@ describe('getAreaLeftWithinBaseActions', () => {
     expect(
       leftFor('GRH11_26', [
         applied('CLIG3_26', 9),
-        applied('GRH7_26', 9),
-        applied('GRH11_26', 9)
+        applied('GRH7_26', 9, 'CLIG3_26'),
+        applied('GRH11_26', 9, 'CLIG3_26')
       ])
     ).toBeCloseTo(90000)
   })
 
-  test('lets a supplement use every one of its base actions on the parcel', () => {
+  test('gives a supplement only the base action it is applied to', () => {
     expect(
       leftFor('SPM3_26', [
         applied('CLIG3_26', 4),
         applied('AGF1_26', 3),
-        applied('SPM3_26', 7)
+        applied('SPM3_26', 3, 'AGF1_26')
       ])
-    ).toBeCloseTo(70000)
+    ).toBeCloseTo(30000)
+  })
+
+  test('treats the same supplement on two base actions as two actions', () => {
+    const appliedOnParcel = [
+      applied('CLIG3_26', 4),
+      applied('AGF1_26', 3),
+      applied('SPM3_26', 4, 'CLIG3_26'),
+      applied('SPM3_26', 3, 'AGF1_26')
+    ]
+
+    expect(leftFor('SPM3_26', appliedOnParcel, 0)).toBeCloseTo(40000)
+    expect(leftFor('SPM3_26', appliedOnParcel, 1)).toBeCloseTo(30000)
+  })
+
+  test('leaves alone the supplements on another base action', () => {
+    expect(
+      leftFor('GRH8_26', [
+        applied('CLIG3_26', 9),
+        applied('AGF1_26', 3),
+        applied('SPM3_26', 3, 'AGF1_26'),
+        applied('GRH8_26', 4, 'CLIG3_26')
+      ])
+    ).toBeCloseTo(90000)
   })
 
   test('leaves a supplement nothing without its base action on the parcel', () => {
     expect(
-      leftFor('GRH7_26', [applied('CAGF1', 4), applied('GRH7_26', 4)])
+      leftFor('GRH7_26', [
+        applied('CAGF1', 4),
+        applied('GRH7_26', 4, 'CLIG3_26')
+      ])
+    ).toBe(0)
+  })
+
+  test('leaves a supplement nothing when it does not say which base action it is applied to', () => {
+    expect(
+      leftFor('GRH7_26', [applied('CLIG3_26', 5), applied('GRH7_26', 4)])
+    ).toBe(0)
+  })
+
+  test('leaves a supplement nothing when the action it is applied to is not one of its base actions', () => {
+    expect(
+      leftFor('GRH7_26', [
+        applied('CLIG3_26', 5),
+        applied('AGF1_26', 5),
+        applied('GRH7_26', 4, 'AGF1_26')
+      ])
     ).toBe(0)
   })
 })
