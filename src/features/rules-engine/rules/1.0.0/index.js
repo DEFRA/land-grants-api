@@ -13,6 +13,7 @@ import { supplementHasBaseAction } from './supplement-has-base-action/supplement
 import { sssiConsentRequired } from './sssi-consent-required/sssi-consent-required.js'
 import { woodlandMinimumEligibility } from './woodland-minimum-eligibility/woodland-minimum-eligibility.js'
 import { woodlandTotalArea } from './woodland-total-area/woodland-total-area.js'
+import { boundaryIntersectionWithDataLayer } from './boundary-intersection-with-data-layer/boundary-intersection-with-data-layer.js'
 
 export const rules = {
   'parcel-has-intersection-with-data-layer-1.0.0':
@@ -37,5 +38,7 @@ export const rules = {
   'parcel-has-valid-land-cover-1.0.0': parcelHasValidLandCover,
   'boundary-intersection-consent-required-1.0.0':
     boundaryIntersectionConsentRequired,
-  'supplement-has-base-action-1.0.0': supplementHasBaseAction
+  'supplement-has-base-action-1.0.0': supplementHasBaseAction,
+  'boundary-intersection-with-data-layer-1.0.0':
+    boundaryIntersectionWithDataLayer
 }
