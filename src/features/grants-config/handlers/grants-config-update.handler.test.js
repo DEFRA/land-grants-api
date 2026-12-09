@@ -190,6 +190,30 @@ describe('processMessage', () => {
       expect(processActionConfigFile).toHaveBeenCalledTimes(2)
     })
 
+    test('processes only the latest version of each action', async () => {
+      const message = buildMessage({
+        manifest: [
+          'land-grants/0.1.1/actions_config/UPL1/upl1-1.0.0.json',
+          'land-grants/0.1.1/actions_config/UPL1/upl1-10.0.0.json',
+          'land-grants/0.1.1/actions_config/UPL1/upl1-3.1.0.json',
+          'land-grants/0.1.1/actions_config/PA3/pa3-1.1.0.json',
+          'land-grants/0.1.1/actions_config/PA3/pa3-1.0.0.json',
+          'land-grants/0.1.1/actions_config/CSAM3/csam3-1.0.0.json',
+          'land-grants/0.1.1/actions_config/OTHER/other.json'
+        ]
+      })
+
+      await processMessage(message, mockS3Client, mockDb, mockLogger, options)
+
+      const calledKeys = processActionConfigFile.mock.calls.map((c) => c[3])
+      expect(calledKeys).toEqual([
+        'land-grants/0.1.1/actions_config/UPL1/upl1-10.0.0.json',
+        'land-grants/0.1.1/actions_config/PA3/pa3-1.1.0.json',
+        'land-grants/0.1.1/actions_config/CSAM3/csam3-1.0.0.json',
+        'land-grants/0.1.1/actions_config/OTHER/other.json'
+      ])
+    })
+
     test('does nothing when the manifest has no action files', async () => {
       const message = buildMessage({
         manifest: ['land-grants/0.1.1/metadata.json']

@@ -7,6 +7,55 @@ import { isCompatibilityMatrixIngested } from '../queries/isCompatibilityMatrixI
 const isActionConfigKey = (key) =>
   key.includes('/actions_config/') && key.endsWith('.json')
 
+const FILENAME_SEMVER = /-(\d+)\.(\d+)\.(\d+)\.json$/
+
+/**
+ * The semantic version in an action config filename, e.g. 'pa3-1.1.0.json' -> [1, 1, 0].
+ * @param {string} key
+ * @returns {number[] | undefined}
+ */
+const parseFilenameVersion = (key) => {
+  const match = FILENAME_SEMVER.exec(path.posix.basename(key))
+  return match ? match.slice(1).map(Number) : undefined
+}
+
+/**
+ * @param {number[]} a
+ * @param {number[]} b
+ * @returns {number}
+ */
+const compareVersions = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]
+
+/**
+ * Keeps only the latest version of each action: the manifest lists every historic file,
+ * e.g. PA3/pa3-1.0.0.json and PA3/pa3-1.1.0.json, and older ones may not meet the current schema.
+ * A file whose name carries no version is kept.
+ * @param {string[]} keys
+ * @param {object} logger
+ * @returns {string[]}
+ */
+const latestActionConfigKeys = (keys, logger) => {
+  /** @type {Map<string, { key: string, version: number[] }>} */
+  const latestByAction = new Map()
+  const unversioned = []
+
+  for (const key of keys) {
+    const version = parseFilenameVersion(key)
+    if (!version) {
+      unversioned.push(key)
+      logger.info(`Action config does not have a valid version, file: ${key}`)
+      continue
+    }
+    const action = path.posix.dirname(key)
+    const current = latestByAction.get(action)
+    if (!current || compareVersions(version, current.version) > 0) {
+      latestByAction.set(action, { key, version })
+    }
+  }
+
+  return [...[...latestByAction.values()].map(({ key }) => key), ...unversioned]
+}
+
 // Each CSV under actions/ is applied by the SQL for the entity of the same name
 const ACTIONS_CSV_ENTITIES = [
   /** @type {EntityType} */ (getEntityByName('actions_eligibility'))
@@ -95,7 +144,10 @@ async function processMessage(message, s3Client, db, logger, options) {
     return
   }
 
-  const actionKeys = manifest.filter(isActionConfigKey)
+  const actionKeys = latestActionConfigKeys(
+    manifest.filter(isActionConfigKey),
+    logger
+  )
   const actionsCsvFiles = findActionsCsvFiles(manifest)
   const compatMatrixKey = findCompatibilityMatrixKey(manifest)
 
