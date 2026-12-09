@@ -31,9 +31,10 @@ const compareVersions = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2]
  * e.g. PA3/pa3-1.0.0.json and PA3/pa3-1.1.0.json, and older ones may not meet the current schema.
  * A file whose name carries no version is kept.
  * @param {string[]} keys
+ * @param {object} logger
  * @returns {string[]}
  */
-const latestActionConfigKeys = (keys) => {
+const latestActionConfigKeys = (keys, logger) => {
   /** @type {Map<string, { key: string, version: number[] }>} */
   const latestByAction = new Map()
   const unversioned = []
@@ -42,6 +43,7 @@ const latestActionConfigKeys = (keys) => {
     const version = parseFilenameVersion(key)
     if (!version) {
       unversioned.push(key)
+      logger.info(`Action config does not have a valid version, file: ${key}`)
       continue
     }
     const action = path.posix.dirname(key)
@@ -142,7 +144,10 @@ async function processMessage(message, s3Client, db, logger, options) {
     return
   }
 
-  const actionKeys = latestActionConfigKeys(manifest.filter(isActionConfigKey))
+  const actionKeys = latestActionConfigKeys(
+    manifest.filter(isActionConfigKey),
+    logger
+  )
   const actionsCsvFiles = findActionsCsvFiles(manifest)
   const compatMatrixKey = findCompatibilityMatrixKey(manifest)
 
