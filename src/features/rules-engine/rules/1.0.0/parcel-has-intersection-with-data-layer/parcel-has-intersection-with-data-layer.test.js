@@ -1,3 +1,4 @@
+import { LESS_FAVOURED_AREAS } from '~/src/features/data-layers/constants/data_layer.js'
 import { parcelHasIntersectionWithDataLayer } from './parcel-has-intersection-with-data-layer.js'
 
 describe('parcelHasIntersectionWithDataLayer', () => {
@@ -99,7 +100,7 @@ describe('parcelHasIntersectionWithDataLayer', () => {
   test('should use failureMessage when provided and rule fails', () => {
     const ruleWithFailureMessage = {
       config: {
-        layerName: 'lfa',
+        layerName: LESS_FAVOURED_AREAS,
         minimumIntersectionPercent: 100,
         tolerancePercent: 1,
         failureMessage:
@@ -109,7 +110,7 @@ describe('parcelHasIntersectionWithDataLayer', () => {
     const application = {
       landParcel: {
         intersections: {
-          lfa: { intersectingAreaPercentage: 80 }
+          [LESS_FAVOURED_AREAS]: { intersectingAreaPercentage: 80 }
         }
       }
     }
@@ -119,15 +120,15 @@ describe('parcelHasIntersectionWithDataLayer', () => {
     )
 
     expect(result).toEqual({
-      name: 'undefined-lfa',
+      name: `undefined-${LESS_FAVOURED_AREAS}`,
       passed: false,
       reason:
         'It is not possible to select this action because the land parcel is not fully within a Less Favoured Area (LFA)',
       explanations: [
         {
-          title: 'lfa check',
+          title: `${LESS_FAVOURED_AREAS} check`,
           lines: [
-            'This parcel has a 80% intersection with the lfa layer. The target is 99%.'
+            `This parcel has a 80% intersection with the ${LESS_FAVOURED_AREAS} layer. The target is 99%.`
           ]
         }
       ]
@@ -137,7 +138,7 @@ describe('parcelHasIntersectionWithDataLayer', () => {
   test('should use default reason when failureMessage is provided but rule passes', () => {
     const ruleWithFailureMessage = {
       config: {
-        layerName: 'lfa',
+        layerName: LESS_FAVOURED_AREAS,
         minimumIntersectionPercent: 100,
         tolerancePercent: 1,
         failureMessage:
@@ -147,7 +148,7 @@ describe('parcelHasIntersectionWithDataLayer', () => {
     const application = {
       landParcel: {
         intersections: {
-          lfa: { intersectingAreaPercentage: 100 }
+          [LESS_FAVOURED_AREAS]: { intersectingAreaPercentage: 100 }
         }
       }
     }
@@ -157,15 +158,15 @@ describe('parcelHasIntersectionWithDataLayer', () => {
     )
 
     expect(result).toEqual({
-      name: 'undefined-lfa',
+      name: `undefined-${LESS_FAVOURED_AREAS}`,
       passed: true,
-      reason: 'This parcel is majority on the lfa',
+      reason: `This parcel is majority on the ${LESS_FAVOURED_AREAS}`,
       description: undefined,
       explanations: [
         {
-          title: 'lfa check',
+          title: `${LESS_FAVOURED_AREAS} check`,
           lines: [
-            'This parcel has a 100% intersection with the lfa layer. The target is 99%.'
+            `This parcel has a 100% intersection with the ${LESS_FAVOURED_AREAS} layer. The target is 99%.`
           ]
         }
       ]

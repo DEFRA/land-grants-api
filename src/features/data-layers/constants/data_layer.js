@@ -1,5 +1,5 @@
-const SSSI = 'sssi'
-const HISTORIC_FEATURES = 'historic_features'
+export const SSSI = 'sssi'
+export const HISTORIC_FEATURES = 'historic_features'
 export const LESS_FAVOURED_AREAS = 'less_favoured_areas'
 export const MOORLAND = 'moorland'
 export const SEVERELY_DISADVANTAGED_AREA = 'severely_disadvantaged_area'

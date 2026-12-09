@@ -1,3 +1,4 @@
+import { LESS_FAVOURED_AREAS } from '~/src/features/data-layers/constants/data_layer.js'
 const applicationUnitOfMeasurement = 'ha'
 
 const landCoverClassCodes = [
@@ -32,7 +33,7 @@ const lessFavouredAreaRule = {
   description: 'Is this parcel fully within a Less Favoured Area (LFA)?',
   version: '1.0.0',
   config: {
-    layerName: 'lfa',
+    layerName: LESS_FAVOURED_AREAS,
     minimumIntersectionPercent: 100,
     tolerancePercent: 1,
     failureMessage:

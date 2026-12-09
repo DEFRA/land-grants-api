@@ -18,13 +18,16 @@ import {
 import { getLandCoversForAction } from '../../land-cover-codes/queries/getLandCoversForActions.query.js'
 import {
   DATA_LAYER_TYPES,
+  HISTORIC_FEATURES,
+  LESS_FAVOURED_AREAS,
   MOORLAND,
-  SEVERELY_DISADVANTAGED_AREA
+  SEVERELY_DISADVANTAGED_AREA,
+  SSSI
 } from '~/src/features/data-layers/constants/data_layer.js'
 import { getBoundaryIntersectionForLessFavouredArea } from '../../data-layers/queries/getBoundaryIntersectionForLessFavouredArea.query.js'
 
 const intersectionLayerStrategies = {
-  moorland: async ({ landAction: { sheetId, parcelId }, db, logger }) => ({
+  [MOORLAND]: async ({ landAction: { sheetId, parcelId }, db, logger }) => ({
     intersectingAreaPercentage: await getMoorlandIntersectPercentage(
       sheetId,
       parcelId,
@@ -32,7 +35,11 @@ const intersectionLayerStrategies = {
       logger
     )
   }),
-  lfa: async ({ landAction: { sheetId, parcelId }, db, logger }) => ({
+  [LESS_FAVOURED_AREAS]: async ({
+    landAction: { sheetId, parcelId },
+    db,
+    logger
+  }) => ({
     intersectingAreaPercentage: await getLfaIntersectPercentage(
       sheetId,
       parcelId,
@@ -40,15 +47,15 @@ const intersectionLayerStrategies = {
       logger
     )
   }),
-  sssi: async ({ landAction: { sheetId, parcelId }, db, logger }) =>
+  [SSSI]: async ({ landAction: { sheetId, parcelId }, db, logger }) =>
     getDataLayerQueryAccumulated(
       sheetId,
       parcelId,
-      DATA_LAYER_TYPES.sssi,
+      DATA_LAYER_TYPES[SSSI],
       db,
       logger
     ),
-  historic_features: async ({
+  [HISTORIC_FEATURES]: async ({
     landAction: { sheetId, parcelId },
     db,
     logger
@@ -56,12 +63,12 @@ const intersectionLayerStrategies = {
     getDataLayerQueryUnion(
       sheetId,
       parcelId,
-      DATA_LAYER_TYPES.historic_features,
+      DATA_LAYER_TYPES[HISTORIC_FEATURES],
       db,
       logger
     ),
   // we dont have any actions configured for severely_disadvantaged_area
-  severely_disadvantaged_area: async ({
+  [SEVERELY_DISADVANTAGED_AREA]: async ({
     landAction: { sheetId, parcelId },
     db,
     logger
@@ -69,15 +76,15 @@ const intersectionLayerStrategies = {
 }
 
 const boundaryIntersection = {
-  sssi: async ({ landAction: { sheetId, parcelId }, db, logger }) =>
+  [SSSI]: async ({ landAction: { sheetId, parcelId }, db, logger }) =>
     getBoundaryIntersection(
       sheetId,
       parcelId,
-      DATA_LAYER_TYPES.sssi,
+      DATA_LAYER_TYPES[SSSI],
       db,
       logger
     ),
-  historic_features: async ({
+  [HISTORIC_FEATURES]: async ({
     landAction: { sheetId, parcelId },
     db,
     logger
@@ -85,11 +92,11 @@ const boundaryIntersection = {
     getBoundaryIntersection(
       sheetId,
       parcelId,
-      DATA_LAYER_TYPES.historic_features,
+      DATA_LAYER_TYPES[HISTORIC_FEATURES],
       db,
       logger
     ),
-  moorland: async ({ landAction: { sheetId, parcelId }, db, logger }) =>
+  [MOORLAND]: async ({ landAction: { sheetId, parcelId }, db, logger }) =>
     getBoundaryIntersectionForLessFavouredArea(
       sheetId,
       parcelId,
@@ -97,7 +104,7 @@ const boundaryIntersection = {
       db,
       logger
     ),
-  severely_disadvantaged_area: async ({
+  [SEVERELY_DISADVANTAGED_AREA]: async ({
     landAction: { sheetId, parcelId },
     db,
     logger
