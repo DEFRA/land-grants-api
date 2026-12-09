@@ -11,6 +11,7 @@
  * @typedef {object} ActionResult
  * @property {boolean} hasPassed
  * @property {string} code
+ * @property {string} [baseActionCode] - For a supplement, the base action it is applied to
  * @property {string} actionConfigVersion
  * @property {RuleResult[]} rules
  * @property {AvailableAreaResult} availableArea
@@ -40,6 +41,7 @@
  * @typedef {object} ActionRequest
  * @property {string} code
  * @property {number} quantity
+ * @property {string} [baseActionCode] - For a supplement, the base action it is applied to
  */
 
 /**
