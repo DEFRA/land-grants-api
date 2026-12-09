@@ -20,6 +20,7 @@ import {
 } from '~/src/features/application/service/supplement-base-actions.js'
 import {
   DATA_LAYER_TYPES,
+  LESS_FAVOURED_AREAS,
   MOORLAND,
   SEVERELY_DISADVANTAGED_AREA
 } from '~/src/features/data-layers/constants/data_layer.js'
@@ -111,7 +112,7 @@ describe('requirementProviders', () => {
     it('reports the less favoured area intersection as a percentage', async () => {
       getLfaIntersectPercentage.mockResolvedValue(17)
 
-      const value = await provider.fetch({ layer: 'lfa' }, ctx)
+      const value = await provider.fetch({ layer: LESS_FAVOURED_AREAS }, ctx)
 
       expect(value).toEqual({ intersectingAreaPercentage: 17 })
       expect(getLfaIntersectPercentage).toHaveBeenCalledWith(
