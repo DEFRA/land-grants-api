@@ -1,4 +1,9 @@
-import { LESS_FAVOURED_AREAS } from '~/src/features/data-layers/constants/data_layer.js'
+import {
+  HISTORIC_FEATURES,
+  LESS_FAVOURED_AREAS,
+  MOORLAND,
+  SSSI
+} from '~/src/features/data-layers/constants/data_layer.js'
 export const landCoverClassCodes = [
   '130',
   '240',
@@ -20,7 +25,7 @@ export const rules = [
     description: 'Is this parcel on the moorland?',
     version: '1.0.0',
     config: {
-      layerName: 'moorland',
+      layerName: MOORLAND,
       minimumIntersectionPercent: 50,
       tolerancePercent: 1
     }
@@ -49,7 +54,7 @@ export const rules = [
       'Does the site require a Historic Environment Farm Environment Record?',
     version: '1.0.0',
     config: {
-      layerName: 'historic_features',
+      layerName: HISTORIC_FEATURES,
       tolerancePercent: 0,
       caveatDescription: 'A hefer is needed from Historic England'
     }
@@ -59,7 +64,7 @@ export const rules = [
     description: 'Is the site of special scientific interest?',
     version: '1.0.0',
     config: {
-      layerName: 'sssi',
+      layerName: SSSI,
       tolerancePercent: 1,
       caveatDescription: 'A consent is required from Natural England'
     }

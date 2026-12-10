@@ -1,6 +1,11 @@
 import { configSchemaByRuleKey, ruleSchema } from './schemas.js'
 import { rules } from './index.js'
-import { DATA_LAYER_NAMES } from '~/src/features/data-layers/constants/data_layer.js'
+import {
+  DATA_LAYER_NAMES,
+  HISTORIC_FEATURES,
+  LESS_FAVOURED_AREAS,
+  SSSI
+} from '~/src/features/data-layers/constants/data_layer.js'
 
 // Real rule keys, since the schema only accepts rules the engine has
 const ruleRunByName = {
@@ -137,6 +142,49 @@ describe('ruleSchema', () => {
       })
 
       expect(error).toBeUndefined()
+    })
+  })
+
+  // Only the layers a rule can actually be given data for, so a bad layerName
+  // is rejected when the config is uploaded rather than when it runs
+  describe('limits layerName to the layers each rule can read', () => {
+    const consentConfig = {
+      caveatDescription: 'example caveat description',
+      tolerancePercent: 1
+    }
+
+    test.each([
+      ['sssi-consent-required', SSSI, HISTORIC_FEATURES],
+      ['hefer-consent-required', HISTORIC_FEATURES, SSSI]
+    ])('%s accepts only %s', (name, accepted, rejected) => {
+      const validate = (layerName) =>
+        ruleSchema.validate({
+          name,
+          description: 'example description',
+          config: { ...consentConfig, layerName }
+        }).error
+
+      expect(validate(accepted)).toBeUndefined()
+      expect(validate(rejected)?.message).toContain(
+        `"config.layerName" must be [${accepted}]`
+      )
+    })
+
+    test.each([
+      'boundary-intersection-with-data-layer',
+      'boundary-intersection-consent-required'
+    ])('%s rejects less_favoured_areas, which has no boundary data', (name) => {
+      const { error } = ruleSchema.validate({
+        name,
+        description: 'example description',
+        config: {
+          layerName: LESS_FAVOURED_AREAS,
+          caveatCode: 'ne-consent-required',
+          caveatDescription: 'example caveat description'
+        }
+      })
+
+      expect(error?.message).toContain('"config.layerName" must be one of')
     })
   })
 })

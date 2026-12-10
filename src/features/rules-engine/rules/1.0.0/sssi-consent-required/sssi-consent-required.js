@@ -58,7 +58,7 @@ export const sssiConsentRequired = {
 
     explanations[0].lines.push(
       // @ts-expect-error - lines
-      `This parcel has a ${intersectingAreaPercentage}% intersection with the sssi layer. The tolerance is ${tolerancePercent}%.`
+      `This parcel has a ${intersectingAreaPercentage}% intersection with the ${layerName} layer. The tolerance is ${tolerancePercent}%.`
     )
 
     return {

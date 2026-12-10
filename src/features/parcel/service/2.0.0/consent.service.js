@@ -2,7 +2,11 @@ import {
   getDataLayerQueryAccumulated,
   getDataLayerQueryUnion
 } from '~/src/features/data-layers/queries/getDataLayer.query.js'
-import { DATA_LAYER_TYPES } from '~/src/features/data-layers/constants/data_layer.js'
+import {
+  DATA_LAYER_TYPES,
+  HISTORIC_FEATURES,
+  SSSI
+} from '~/src/features/data-layers/constants/data_layer.js'
 import { getBoundaryIntersection } from '~/src/features/data-layers/queries/getBoundaryIntersection.query.js'
 import { METERS } from '~/src/features/common/constants/unit_type.js'
 import { executeSingleRuleForEnabledActions } from '~/src/features/rules-engine/rulesEngine.js'
@@ -79,7 +83,7 @@ export async function addSssiConsentRequired(
   postgresDb
 ) {
   const application = await getConsentApplication(
-    'sssi',
+    SSSI,
     getDataLayerQueryAccumulated,
     enabledActions,
     splitParcelId(parcelIds[0]),
@@ -108,7 +112,7 @@ export async function addHeferRequired(
   postgresDb
 ) {
   const application = await getConsentApplication(
-    'historic_features',
+    HISTORIC_FEATURES,
     getDataLayerQueryUnion,
     enabledActions,
     splitParcelId(parcelIds[0]),
