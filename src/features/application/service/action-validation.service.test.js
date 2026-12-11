@@ -144,6 +144,7 @@ describe('Action Validation Service', () => {
       expect(mockResolveApplicationData).toHaveBeenCalledWith(
         cmor1Config.rules,
         {
+          allActions: mockLandAction.actions,
           appliedForQuantity: 10.5,
           applicationUnitOfMeasurement: 'ha',
           actionCodeAppliedFor: 'CMOR1',
