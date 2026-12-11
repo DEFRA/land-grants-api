@@ -1,5 +1,7 @@
 import { requirementProviders } from './dataProviders.js'
 import { REQUIRED_RULE_DATA } from './requiredRuleData.js'
+import { rules } from '~/src/features/rules-engine/rules/index.js'
+import { configSchemaByRuleKey } from '~/src/features/rules-engine/rules/schemas.js'
 import {
   getDataLayerQueryAccumulated,
   getDataLayerQueryUnion
@@ -83,6 +85,34 @@ describe('requirementProviders', () => {
     )
 
     expect(providedTypes.sort()).toEqual(expectedTypes.sort())
+  })
+
+  // A layerName the config schema accepts but no strategy handles passes
+  // validation, then fails every application at runtime
+  describe.each([
+    REQUIRED_RULE_DATA.INTERSECTION,
+    REQUIRED_RULE_DATA.BOUNDARY_INTERSECTION
+  ])('every layerName a rule schema accepts has a %s strategy', (type) => {
+    const layersAcceptedByRules = [
+      ...new Set(
+        Object.entries(rules)
+          .filter(([, rule]) => rule.requires?.some((req) => req.type === type))
+          .flatMap(
+            ([key]) =>
+              configSchemaByRuleKey[key].describe().keys?.layerName?.allow ?? []
+          )
+      )
+    ]
+
+    it('finds rules that need this data', () => {
+      expect(layersAcceptedByRules.length).toBeGreaterThan(0)
+    })
+
+    it.each(layersAcceptedByRules)('handles %s', async (layer) => {
+      await requirementProviders[type].fetch({ layer }, ctx)
+
+      expect(logger.warn).not.toHaveBeenCalled()
+    })
   })
 
   describe('INTERSECTION', () => {

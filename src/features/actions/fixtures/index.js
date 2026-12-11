@@ -1,4 +1,9 @@
-import { LESS_FAVOURED_AREAS } from '~/src/features/data-layers/constants/data_layer.js'
+import {
+  HISTORIC_FEATURES,
+  LESS_FAVOURED_AREAS,
+  MOORLAND,
+  SSSI
+} from '~/src/features/data-layers/constants/data_layer.js'
 const applicationUnitOfMeasurement = 'ha'
 
 const landCoverClassCodes = [
@@ -21,7 +26,7 @@ const moorlandRule = {
   description: 'Is this parcel on the moorland?',
   version: '1.0.0',
   config: {
-    layerName: 'moorland',
+    layerName: MOORLAND,
     minimumIntersectionPercent: 50,
     tolerancePercent: 1
   }
@@ -46,7 +51,7 @@ const sssiConsentRule = {
   description: 'Is the site of special scientific interest?',
   version: '1.0.0',
   config: {
-    layerName: 'sssi',
+    layerName: SSSI,
     tolerancePercent: 1,
     caveatDescription: 'A consent is required from Natural England'
   }
@@ -165,7 +170,7 @@ export const wbd1 = {
     {
       config: {
         caveatDescription: 'A hefer is needed from Historic England',
-        layerName: 'historic_features',
+        layerName: HISTORIC_FEATURES,
         tolerancePercent: 0
       },
       description:
