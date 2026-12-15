@@ -23,7 +23,7 @@ services:
         condition: service_healthy
     volumes:
       - ./changelog:/liquibase/changelog
-      - ./scripts:/scripts
+      - ./scripts:/scripts:z
     networks:
       - land-grants-net
 

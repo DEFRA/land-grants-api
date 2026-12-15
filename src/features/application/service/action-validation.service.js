@@ -123,7 +123,6 @@ const buildRuleEngineApplication = async (
 
   /** @type {Partial<RuleEngineApplication>} */
   const baseApplication = {
-    allActions: applicationData.landAction.actions,
     appliedForQuantity,
     applicationUnitOfMeasurement: unit,
     actionCodeAppliedFor: actionCode,

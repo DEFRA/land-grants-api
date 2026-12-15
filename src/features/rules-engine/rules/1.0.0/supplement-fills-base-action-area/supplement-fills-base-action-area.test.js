@@ -1,3 +1,4 @@
+import { sqmToHaRounded } from '~/src/features/common/helpers/measurement.js'
 import { supplementFillsBaseActionArea } from './supplement-fills-base-action-area.js'
 
 const rule = {
@@ -9,32 +10,16 @@ const rule = {
 // GRH10 available area in sqm; needs to match CLIG3 applied for area to pass this rule
 const aa = 10000
 
-const applicationActions = [
-  {
-    code: 'CLIG3',
-    quantity: aa
-  },
-  {
-    code: 'GRH10',
-    quantity: aa
-  },
-  {
-    code: 'FOO1',
-    quantity: 9001
-  }
-]
-
-function execute(
-  code,
-  supplementBaseActions,
-  availableArea = aa,
-  allActions = applicationActions
-) {
+function execute(code, supplementBaseActions, availableArea = aa) {
   return supplementFillsBaseActionArea.execute(
     {
       actionCodeAppliedFor: code,
-      allActions,
-      landParcel: { availableArea },
+      landParcel: {
+        availableArea: {
+          availableAreaSqm: availableArea,
+          availableAreaHectares: sqmToHaRounded(availableArea)
+        }
+      },
       supplementBaseActions
     },
     rule
@@ -48,7 +33,7 @@ describe('supplementFillsBaseActionArea', () => {
       description: rule.description,
       passed: true,
       reason:
-        'GRH10 was applied to the exact same area as its base action, CLIG3',
+        'GRH10 has 1 ha available, which is the exact same area as its base action, CLIG3',
       explanations: [
         {
           title: 'Base action area matched',
@@ -59,7 +44,7 @@ describe('supplementFillsBaseActionArea', () => {
     const actual = execute('GRH10', {
       baseCodes: ['CLIG3'],
       baseActionCode: 'CLIG3',
-      baseAction: { actionCode: 'CLIG3', areqSqm: aa }
+      baseAction: { actionCode: 'CLIG3', areaSqm: aa }
     })
 
     expect(actual).toEqual(expected)
@@ -86,7 +71,7 @@ describe('supplementFillsBaseActionArea', () => {
       {
         baseCodes: ['CLIG3'],
         baseActionCode: 'CLIG3',
-        baseAction: { actionCode: 'CLIG3', areqSqm: aa }
+        baseAction: { actionCode: 'CLIG3', areaSqm: aa }
       },
       5000
     )
@@ -175,30 +160,5 @@ describe('supplementFillsBaseActionArea', () => {
         reason: 'CLIG3 is not a supplement of any action'
       })
     )
-  })
-
-  test('errors if base action applied for area is not available in allActions', () => {
-    const result = () =>
-      execute(
-        'GRH10',
-        {
-          baseCodes: ['CLIG3'],
-          baseActionCode: 'CLIG3',
-          baseAction: { actionCode: 'CLIG3', areqSqm: aa }
-        },
-        10000,
-        [
-          {
-            code: 'GRH10',
-            quantity: aa
-          },
-          {
-            code: 'FOO1',
-            quantity: 9001
-          }
-        ]
-      )
-
-    expect(result).toThrow()
   })
 })

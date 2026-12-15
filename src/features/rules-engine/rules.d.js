@@ -70,7 +70,6 @@
  * @property {LandParcel} [landParcel]
  * @property {{landCoverClassCode: string, landCoverCode: string}[]} [actionLandCovers]
  * @property {SupplementBaseActions} [supplementBaseActions] - For a supplement, its base actions and those applied for on the parcel
- * @property {LandActionEntry[]} [allActions] - All actions in the application, for actions which require referencing other action areas
  */
 
 /**
