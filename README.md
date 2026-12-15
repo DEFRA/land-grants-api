@@ -15,6 +15,7 @@ The capabilities of the `land-grants-api` include:
 - [Available area calculation](docs/available-area-calculation/aac-explained.md)
 - [Grant payment calculations](docs/payment-calculation.md)
 - [Case management integration](docs/case-management.md)
+- [The `enabled` and `display` action config flags](docs/action-config-flags.md)
 
 The data ingestion process:
 
