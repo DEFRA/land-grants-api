@@ -10,7 +10,7 @@ import { sqmToHaRounded } from '~/src/features/common/helpers/measurement.js'
 export const supplementFillsBaseActionArea = {
   requires: [
     { type: REQUIRED_RULE_DATA.AVAILABLE_AREA },
-    { type: REQUIRED_RULE_DATA.SUPPLEMENT_BASE_ACTIONS }
+    { type: REQUIRED_RULE_DATA.SUPPLEMENT_BASE_ACTION }
   ],
   /**
    * The supplemental action must be able to fill the whole area of the base action; supplements
@@ -22,31 +22,22 @@ export const supplementFillsBaseActionArea = {
   execute: (application, rule) => {
     const {
       actionCodeAppliedFor: code,
-      allActions,
       landParcel: { availableArea },
       supplementBaseActions
     } = /** @type {Required<RuleEngineApplication>} */ (application)
 
     const { name, description } = rule
-    const { baseActionCode } = supplementBaseActions
+    const { baseAction, baseActionCode } = supplementBaseActions
+    const { availableAreaSqm, availableAreaHectares } = availableArea
 
     const error = requireBaseAction(code, rule, supplementBaseActions)
     if (error) {
       return error
     }
-    const baseAction = allActions.find(
-      (action) => action.code === baseActionCode
-    )
-    if (!baseAction) {
-      throw new Error(
-        'Base action not found in application after validating base action rules'
-      )
-    }
 
-    if (availableArea !== baseAction.quantity) {
-      const available = `${sqmToHaRounded(availableArea)} ha`
-      const base = `${sqmToHaRounded(baseAction.quantity)} ha`
+    const base = `${sqmToHaRounded(baseAction?.areaSqm)} ha`
 
+    if (availableAreaSqm !== baseAction?.areaSqm) {
       return {
         name,
         passed: false,
@@ -56,7 +47,7 @@ export const supplementFillsBaseActionArea = {
           {
             title: 'Base action area mismatch',
             lines: [
-              `${code} had ${available} available but must fill the entire ${baseActionCode} area (${base})`
+              `${code} had ${availableAreaHectares} ha available but must fill the entire ${baseActionCode} area (${base})`
             ]
           }
         ]
@@ -67,7 +58,7 @@ export const supplementFillsBaseActionArea = {
       name,
       passed: true,
       description,
-      reason: `${code} was applied to the exact same area as its base action, ${baseActionCode}`,
+      reason: `${code} has ${base} available, which is the exact same area as its base action, ${baseActionCode}`,
       explanations: [
         {
           title: 'Base action area matched',
