@@ -40,7 +40,8 @@ async function getActionsWithAvailability(
     unitByActionCode,
     actionCodesWithSupplements = new Set(),
     availableAreaCapSqm = {},
-    areaCapExplanations = {}
+    areaCapExplanations = {},
+    supplementBaseActions = {}
   } = preparedActions
 
   const boundaryLengthMeters = await getBoundaryLengthMeters(
@@ -98,7 +99,9 @@ async function getActionsWithAvailability(
             compatibilityCheckFn,
             parcel,
             actionWithAvailability,
-            availableLength
+            availableLength,
+            supplementBaseActions: supplementBaseActions[displayedAction.code],
+            areaCapSqm: availableAreaCapSqm[displayedAction.code]
           },
           postgresDb,
           logger
@@ -142,7 +145,9 @@ async function runRules(
     compatibilityCheckFn,
     parcel,
     actionWithAvailability,
-    availableLength
+    availableLength,
+    supplementBaseActions,
+    areaCapSqm
   },
   postgresDb,
   logger
@@ -153,7 +158,9 @@ async function runRules(
     parcel,
     postgresDb,
     logger,
-    availableLength
+    availableLength,
+    supplementBaseActions,
+    areaCapSqm
   })
   if (!rulesResult.passed) {
     const unavailableReason = ruleFailedReason(rulesResult)

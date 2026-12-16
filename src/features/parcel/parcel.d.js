@@ -29,6 +29,7 @@
  * @property {Set<string>} [actionCodesWithSupplements] - Codes of displayed actions that are a base for at least one displayed supplement action
  * @property {Record<string, number>} [availableAreaCapSqm] - The most an area action can have, in square metres, by action code, whatever the parcel leaves it: for a supplement, what its base actions leave it
  * @property {Record<string, AreaCapExplanation>} [areaCapExplanations] - By action code, the explanation section for its cap
+ * @property {Record<string, SupplementBaseActions>} [supplementBaseActions] - By supplement code, the base action it is listed for and that action's area, for the supplement rules
  */
 
 /**
@@ -41,4 +42,5 @@
 /**
  * @import { Action } from '~/src/features/actions/action.d.js'
  * @import { ExplanationSection } from '~/src/features/available-area/explanations.d.js'
+ * @import { SupplementBaseActions } from '~/src/features/application/service/supplement-base-actions.js'
  */

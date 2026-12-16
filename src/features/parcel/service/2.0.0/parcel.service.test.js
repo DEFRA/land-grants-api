@@ -1243,6 +1243,37 @@ describe('Parcel Service 2.0.0', () => {
         )
       })
 
+      test("should hand the rules an action's cap and its base actions, when given them", async () => {
+        const supplementBaseActions = {
+          baseCodes: ['CLIG3'],
+          baseActionCode: 'CLIG3',
+          baseAction: { actionCode: 'CLIG3', areaSqm: 2000 }
+        }
+        reportAvailability(true)
+
+        await getActionsForParcel(
+          mockParcel,
+          mockPayload,
+          false,
+          {
+            ...prepared(mockEnabledActionsForParcel),
+            availableAreaCapSqm: { UPL1: 2000 },
+            supplementBaseActions: { UPL1: supplementBaseActions }
+          },
+          mockCompatibilityCheckFn,
+          mockRequest,
+          []
+        )
+
+        const contextFor = (code) =>
+          runParcelRules.mock.calls.find(([action]) => action.code === code)[2]
+        expect(contextFor('UPL1')).toEqual(
+          expect.objectContaining({ supplementBaseActions, areaCapSqm: 2000 })
+        )
+        expect(contextFor('HEF1').supplementBaseActions).toBeUndefined()
+        expect(contextFor('HEF1').areaCapSqm).toBeUndefined()
+      })
+
       test('should mark the action unavailable, reporting the failed rules as the reason', async () => {
         reportAvailability(true)
         runParcelRules.mockResolvedValue(failedRulesResult)

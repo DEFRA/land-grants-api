@@ -11,21 +11,17 @@ const NO_BASE_CODES = new Set()
  * and what the supplements selected on it leave the supplement.
  * @param {Action[]} supplementActions - The supplements of the base action
  * @param {string} baseActionCode - The base action
- * @param {ActionWithArea[]} areaActionsOnBase - The base action and the planned supplements on it
+ * @param {number} baseAreaSqm - The area the base action is selected on, in square metres
  * @param {Record<string, number>} availableAreaCapSqm - What the base action leaves each supplement, in square metres
  * @returns {Record<string, AreaCapExplanation>} The explanation section of each supplement's cap
  */
 const explainAreaCaps = (
   supplementActions,
   baseActionCode,
-  areaActionsOnBase,
+  baseAreaSqm,
   availableAreaCapSqm
-) => {
-  const baseAreaSqm = areaActionsOnBase
-    .filter((action) => action.actionCode === baseActionCode)
-    .reduce((total, action) => total + action.areaSqm, 0)
-
-  return Object.fromEntries(
+) =>
+  Object.fromEntries(
     supplementActions.map(({ code }) => [
       code,
       (/** @type {number} */ parcelAvailableAreaSqm) =>
@@ -40,7 +36,33 @@ const explainAreaCaps = (
         )
     ])
   )
-}
+
+/**
+ * Each supplement's base actions as the supplement rules read them: the
+ * selected base action, which it is listed for, and the area that base action
+ * is selected on, as validation gives them once the supplement is applied for.
+ * @param {Action[]} supplementActions - The supplements of the base action
+ * @param {string} baseActionCode - The base action
+ * @param {number} baseAreaSqm - The area the base action is selected on, in square metres
+ * @param {Map<string, Set<string>>} baseCodesBySupplement - The base actions of each supplement
+ * @returns {Record<string, SupplementBaseActions>} The base actions of each supplement
+ */
+const supplementBaseActionsOf = (
+  supplementActions,
+  baseActionCode,
+  baseAreaSqm,
+  baseCodesBySupplement
+) =>
+  Object.fromEntries(
+    supplementActions.map(({ code }) => [
+      code,
+      {
+        baseCodes: [...(baseCodesBySupplement.get(code) ?? [])],
+        baseActionCode,
+        baseAction: { actionCode: baseActionCode, areaSqm: baseAreaSqm }
+      }
+    ])
+  )
 
 /**
  * The supplements of the selected base action, each with its availability.
@@ -131,10 +153,14 @@ export async function getSupplementsWithAvailability({
     ])
   )
 
+  const baseAreaSqm = areaActionsOnBase
+    .filter((action) => action.actionCode === baseActionCode)
+    .reduce((total, action) => total + action.areaSqm, 0)
+
   const areaCapExplanations = explainAreaCaps(
     supplementActions,
     baseActionCode,
-    areaActionsOnBase,
+    baseAreaSqm,
     availableAreaCapSqm
   )
 
@@ -150,7 +176,13 @@ export async function getSupplementsWithAvailability({
       displayedActions: supplementActions,
       unitByActionCode,
       availableAreaCapSqm,
-      areaCapExplanations
+      areaCapExplanations,
+      supplementBaseActions: supplementBaseActionsOf(
+        supplementActions,
+        baseActionCode,
+        baseAreaSqm,
+        baseCodesBySupplement
+      )
     },
     compatibilityCheckFn,
     request,
@@ -178,4 +210,5 @@ export async function getSupplementsWithAvailability({
  * @import { AgreementAction } from '~/src/features/agreements/agreements.d.js'
  * @import { ActionWithArea, CompatibilityCheckFn } from '~/src/features/available-area/available-area.d.js'
  * @import { AreaCapExplanation, LandParcelDb } from '~/src/features/parcel/parcel.d.js'
+ * @import { SupplementBaseActions } from '~/src/features/application/service/supplement-base-actions.js'
  */

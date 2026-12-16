@@ -200,6 +200,8 @@ export const requirementProviders = {
         compatibilityCheckFn,
         landAction,
         baseCodesBySupplement,
+        supplementBaseActions,
+        areaCapSqm,
         db,
         logger
       }
@@ -214,8 +216,19 @@ export const requirementProviders = {
         logger
       )
 
-      // Only validation gives the supplements, as only it has their base
-      // actions applied for: /parcels lists actions before anything is
+      // /parcels/supplements has already worked out the supplement's base
+      // action and what it leaves the supplement, so hold it to that
+      if (supplementBaseActions && areaCapSqm !== undefined) {
+        return capSupplementAtBaseActions(
+          availableArea,
+          action.code,
+          supplementBaseActions,
+          areaCapSqm
+        )
+      }
+
+      // Validation works them out from the actions applied for: /parcels
+      // lists actions before anything is, so gives neither
       return baseCodesBySupplement?.has(action.code)
         ? capSupplementAtBaseActions(
             availableArea,
@@ -271,10 +284,19 @@ export const requirementProviders = {
   },
   [REQUIRED_RULE_DATA.SUPPLEMENT_BASE_ACTION]: {
     dedupeKey: () => 'supplementBaseActions',
+    // /parcels/supplements gives them, worked out before the rules run;
+    // validation works them out from the actions applied for
     fetch: (
       _req,
-      { action, actions, landAction, baseCodesBySupplement = new Map() }
+      {
+        action,
+        actions,
+        landAction,
+        baseCodesBySupplement = new Map(),
+        supplementBaseActions
+      }
     ) =>
+      supplementBaseActions ??
       getSupplementBaseActions(
         action,
         landAction,
