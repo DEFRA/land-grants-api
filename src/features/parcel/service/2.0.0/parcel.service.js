@@ -35,14 +35,7 @@ async function getActionsWithAvailability(
   postgresDb,
   logger
 ) {
-  const {
-    displayedActions,
-    unitByActionCode,
-    actionCodesWithSupplements = new Set(),
-    availableAreaCapSqm = {},
-    areaCapExplanations = {},
-    supplementBaseActions = {}
-  } = preparedActions
+  const { displayedActions, unitByActionCode } = preparedActions
 
   const boundaryLengthMeters = await getBoundaryLengthMeters(
     parcel,
@@ -71,50 +64,104 @@ async function getActionsWithAvailability(
 
   // Each action's availability is worked out independently, so run them together
   const actionsWithAvailability = await Promise.all(
-    displayedActions.map(async (displayedAction) => {
-      const { actionWithAvailability, availableLength } =
-        await buildActionWithAvailability(displayedAction, competingActions, {
-          showActionResults,
-          compatibilityCheckFn,
-          boundaryLengthMeters,
-          sidednessByActionCode,
-          parcel,
-          postgresDb,
-          logger,
-          parcelDataCache,
-          areaCapSqm: availableAreaCapSqm[displayedAction.code],
-          areaCapExplanation: areaCapExplanations[displayedAction.code]
-        })
-
-      actionWithAvailability.hasSupplements = actionCodesWithSupplements.has(
-        displayedAction.code
-      )
-
-      if (actionWithAvailability.isAvailable) {
-        await runRules(
-          {
-            displayedAction,
-            actions,
-            displayedActions,
-            compatibilityCheckFn,
-            parcel,
-            actionWithAvailability,
-            availableLength,
-            supplementBaseActions: supplementBaseActions[displayedAction.code],
-            areaCapSqm: availableAreaCapSqm[displayedAction.code]
-          },
-          postgresDb,
-          logger
-        )
-      }
-
-      return actionWithAvailability
-    })
+    displayedActions.map((displayedAction) =>
+      getActionWithAvailability(displayedAction, {
+        actions,
+        competingActions,
+        preparedActions,
+        showActionResults,
+        compatibilityCheckFn,
+        boundaryLengthMeters,
+        sidednessByActionCode,
+        parcel,
+        postgresDb,
+        logger,
+        parcelDataCache
+      })
+    )
   )
 
   logActionsThatDoNotFit(actionsWithAvailability, parcel, logger)
 
   return actionsWithAvailability
+}
+
+/**
+ * One action's availability on the parcel, marked unavailable when the rules
+ * that can run before anything is applied for fail.
+ * @param {Action} displayedAction - The action
+ * @param {object} context
+ * @param {AgreementAction[]} context.actions - The existing and planned actions on the parcel
+ * @param {{ area: object[], length: object[] }} context.competingActions - Those actions, by the unit they compete for
+ * @param {PreparedActions} context.preparedActions - The request's prepared enabled actions
+ * @param {boolean} context.showActionResults - Whether to show action results
+ * @param {Function} context.compatibilityCheckFn - The compatibility check function
+ * @param {number | null} context.boundaryLengthMeters - The parcel's boundary length, when it could be read
+ * @param {object} context.sidednessByActionCode - The sidedness of each linear action
+ * @param {LandParcelDb} context.parcel - The parcel
+ * @param {Pool} context.postgresDb - The postgres database
+ * @param {Logger} context.logger - The logger
+ * @param {Map<string, any>} context.parcelDataCache - The parcel's data, shared by every action
+ * @returns {Promise<any>} The action with its availability
+ */
+async function getActionWithAvailability(displayedAction, context) {
+  const {
+    actions,
+    competingActions,
+    preparedActions,
+    showActionResults,
+    compatibilityCheckFn,
+    boundaryLengthMeters,
+    sidednessByActionCode,
+    parcel,
+    postgresDb,
+    logger,
+    parcelDataCache
+  } = context
+  const {
+    displayedActions,
+    actionCodesWithSupplements = new Set(),
+    availableAreaCapSqm = {},
+    areaCapExplanations = {},
+    supplementBaseActions = {}
+  } = preparedActions
+  const { code } = displayedAction
+
+  const { actionWithAvailability, availableLength } =
+    await buildActionWithAvailability(displayedAction, competingActions, {
+      showActionResults,
+      compatibilityCheckFn,
+      boundaryLengthMeters,
+      sidednessByActionCode,
+      parcel,
+      postgresDb,
+      logger,
+      parcelDataCache,
+      areaCapSqm: availableAreaCapSqm[code],
+      areaCapExplanation: areaCapExplanations[code]
+    })
+
+  actionWithAvailability.hasSupplements = actionCodesWithSupplements.has(code)
+
+  if (actionWithAvailability.isAvailable) {
+    await runRules(
+      {
+        displayedAction,
+        actions,
+        displayedActions,
+        compatibilityCheckFn,
+        parcel,
+        actionWithAvailability,
+        availableLength,
+        supplementBaseActions: supplementBaseActions[code],
+        areaCapSqm: availableAreaCapSqm[code]
+      },
+      postgresDb,
+      logger
+    )
+  }
+
+  return actionWithAvailability
 }
 
 function logActionsThatDoNotFit(actionsWithAvailability, parcel, logger) {
@@ -219,4 +266,5 @@ export async function getActionsForParcel(
  * @import {Logger} from '~/src/features/common/logger.d.js'
  * @import {Pool} from '~/src/features/common/postgres.d.js'
  * @import {PreparedActions} from '~/src/features/parcel/parcel.d.js'
+ * @import {Action} from '~/src/features/actions/action.d.js'
  */
