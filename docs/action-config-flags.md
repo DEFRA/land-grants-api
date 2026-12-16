@@ -1,8 +1,8 @@
-## The `enabled` and `display` action config flags
+## Action config flags and versions
 
 - [Back home](../README.md)
 
-Each action config carries an `enabled` flag and a `display` flag, whose meanings are defined in the [`grants-config-land-grants` configuration reference](https://github.com/DEFRA/grants-config-land-grants/blob/main/docs/actions/configuration-reference.md#the-enabled-and-display-flags); this page describes how the `land-grants-api` honours them.
+Each action config carries an `enabled` flag and a `display` flag, whose meanings are defined in the [`grants-config-land-grants` configuration reference](https://github.com/DEFRA/grants-config-land-grants/blob/main/docs/actions/configuration-reference.md#the-enabled-and-display-flags); this page describes how the `land-grants-api` honours them, and which version of an action config each endpoint uses.
 
 ### Which endpoints use each flag
 
@@ -16,6 +16,16 @@ Each action config carries an `enabled` flag and a `display` flag, whose meaning
 | `POST /api/v2/application/validate`                              | Not used                         | Not used                               |
 | `POST /api/v2/payments/calculate`                                | Not used                         | Not used                               |
 | `POST /case-management-adapter/application/validation-run/rerun` | Not used                         | Not used                               |
+
+### Which version of an action is used
+
+| Endpoint                                                                 | Version used                                                                                                                    |
+| ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------- |
+| Parcels, supplements and WMP endpoints                                   | The latest version. If it is not enabled, the action is not used; there is no fallback to an earlier version.                   |
+| `POST /api/v2/application/validate`<br>`POST /api/v2/payments/calculate` | The first available of: the version in the application's latest validation run, the version in the request, the latest version. |
+| `POST /case-management-adapter/application/validation-run/rerun`         | The version in the application's latest validation run, which may be newer than the run whose `id` is in the request.           |
+
+Versions from a validation run or a request are matched on major and minor only, and the latest patch is used. For example, `1.3.0` resolves to `1.3.1` once that is published.
 
 ### Validation and payment calculation
 

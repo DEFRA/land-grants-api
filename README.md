@@ -15,7 +15,7 @@ The capabilities of the `land-grants-api` include:
 - [Available area calculation](docs/available-area-calculation/aac-explained.md)
 - [Grant payment calculations](docs/payment-calculation.md)
 - [Case management integration](docs/case-management.md)
-- [The `enabled` and `display` action config flags](docs/action-config-flags.md)
+- [Action config flags and versions](docs/action-config-flags.md)
 
 The data ingestion process:
 
@@ -47,7 +47,7 @@ Details of changes to upcoming `V2` release can be found here:
 We have 3 levels of versioning.
 
 1. Versioned endpoints, e.g. `api/v2/*` this is achieved by versioned subfolders
-2. Versioned action configuration, action configs have a version number
+2. Versioned action configuration, action configs have a version number (see [which version of an action is used](docs/action-config-flags.md#which-version-of-an-action-is-used))
 3. Versioned rules, part of action configuration, rules have a version number
 
 ## Requirements
