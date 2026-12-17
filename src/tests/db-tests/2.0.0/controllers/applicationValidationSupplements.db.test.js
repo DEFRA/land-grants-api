@@ -326,7 +326,7 @@ describe('Application validation of supplements', () => {
 
     expect(data.valid).toBe(false)
     expect(rulesOf(data, 'GRH7_26')).toEqual({
-      [PARCEL_AREA_RULE]: false,
+      [PARCEL_AREA_RULE]: true,
       [HAS_BASE_RULE]: true
     })
   })

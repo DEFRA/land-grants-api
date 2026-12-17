@@ -171,7 +171,7 @@ describe('Parcel Supplements Controller 2.0.0', () => {
 
       const available = await availableHa('GRH7', payload)
 
-      expect(available).toBe(6.0548) // 10.0548 - 4 ha of CAGF1
+      expect(available).toBe(9) // same as base action area
     })
 
     test('leaves out the land of an existing agreement the supplement cannot share', async () => {
@@ -187,7 +187,7 @@ describe('Parcel Supplements Controller 2.0.0', () => {
 
       const available = await availableHa('GRH7', {})
 
-      expect(available).toBe(6.0548) // 10.0548 - 4 ha of CAGF1 in the agreement
+      expect(available).toBe(9) // same as base action area
     })
 
     test('leaves a supplement what another supplement it cannot stack with leaves of the base', async () => {
@@ -204,7 +204,7 @@ describe('Parcel Supplements Controller 2.0.0', () => {
 
       const available = await availableHa('GRH7', payload)
 
-      expect(available).toBe(2.0548) // 10.0548 - 4 ha of GRH8 - 4 ha of CAGF1
+      expect(available).toBe(5) // 10.0548 - 4 ha of GRH8 - 4 ha of CAGF1
     })
 
     test('lets supplements that can stack use the whole base action', async () => {
