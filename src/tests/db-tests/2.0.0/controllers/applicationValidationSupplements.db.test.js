@@ -313,22 +313,57 @@ describe('Application validation of supplements', () => {
     expect(data.valid).toBe(true)
   })
 
-  test('fails a supplement that overlaps an action it cannot share land with', async () => {
-    // CAGF1 can share CLIG3_26's land, but not GRH7_26's: 10.0548 - 4 ha is left
-    // This is in fact a bug, confirmed by Lee Rose. The QAs are happy to have it
-    // resolved as part of TODO: https://eaflood.atlassian.net/jira/browse/GSPS-741
-    // in order to reduce the complexity of the PR.
+  test('passes a supplement on land its base action shares with another action', async () => {
+    // CAGF1 can share CLIG3_26's land, so GRH7_26 can too, with no row of its own
     const data = await validate([
-      ha('CLIG3_26', 9),
-      ha('CAGF1', 4),
-      on('CLIG3_26', 'GRH7_26', 7)
+      ha('CLIG3_26', 10),
+      ha('CAGF1', 10),
+      on('CLIG3_26', 'GRH7_26', 10)
+    ])
+
+    expect(data.valid).toBe(true)
+  })
+
+  test('passes a supplement on land its base action shares with an existing agreement', async () => {
+    mockGetAgreements.mockResolvedValue({
+      [`${parcelId}-${sheetId}`]: [
+        {
+          actionCode: 'CAGF1',
+          quantity: 10,
+          unit: 'ha',
+          startDate: new Date('2025-01-01'),
+          endDate: new Date('2099-01-01')
+        }
+      ]
+    })
+
+    const data = await validate([
+      ha('CLIG3_26', 10),
+      on('CLIG3_26', 'GRH7_26', 10)
+    ])
+
+    expect(data.valid).toBe(true)
+  })
+
+  test('fails a supplement on land its base action when incompatible with an existing agreement', async () => {
+    mockGetAgreements.mockResolvedValue({
+      [`${parcelId}-${sheetId}`]: [
+        {
+          actionCode: 'UPL1',
+          quantity: 10,
+          unit: 'ha',
+          startDate: new Date('2025-01-01'),
+          endDate: new Date('2099-01-01')
+        }
+      ]
+    })
+
+    const data = await validate([
+      ha('CLIG3_26', 10),
+      on('CLIG3_26', 'GRH7_26', 10)
     ])
 
     expect(data.valid).toBe(false)
-    expect(rulesOf(data, 'GRH7_26')).toEqual({
-      [PARCEL_AREA_RULE]: true,
-      [HAS_BASE_RULE]: true
-    })
   })
 
   test('fails supplements that cannot stack and together exceed the base action', async () => {

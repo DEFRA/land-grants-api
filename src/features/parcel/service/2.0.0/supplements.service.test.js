@@ -175,8 +175,7 @@ describe('getSupplementsWithAvailability', () => {
       supplementAction('GRH7'),
       supplementAction('GRH8')
     ])
-    // The compatibility function is wrapped to inherit base action compatibility
-    expect(typeof call[4]).toBe('function')
+    expect(call[4]).toBe(compatibilityCheckFn)
     expect(call[6]).toBe(agreements)
   })
 
@@ -364,49 +363,5 @@ describe('getSupplementsWithAvailability', () => {
     ).toEqual([])
     expect(mockGetActionsForParcel).not.toHaveBeenCalled()
     expect(getAgreements).not.toHaveBeenCalled()
-  })
-
-  describe('supplement compatibility inherits from base action', () => {
-    test('supplement uses base action compatibility with existing actions, not its own', async () => {
-      // CAGF1 is compatible with CLIG3 (base) but incompatible with GRH7 (supplement)
-      const compatibilityCheckFn = (a, b) => {
-        const pair = [a, b].sort().join(':')
-        // CLIG3:CAGF1 are compatible (base action with existing action)
-        return pair === 'CAGF1:CLIG3'
-      }
-
-      const cagf1 = { actionCode: 'CAGF1', quantity: 10, unit: 'ha' }
-      const result = await supplementsFor({
-        plannedActions: [baseAction, cagf1],
-        compatibilityCheckFn
-      })
-
-      // GRH7 should have same available area as base action (10 ha)
-      // because it inherits CLIG3's compatibility with CAGF1
-      expect(result[0].code).toBe('GRH7')
-      // The cap should be 10 ha (the full base action area)
-      expect(callFor('GRH7')[3].availableAreaCapSqm.GRH7).toBe(100000) // 10 ha in sqm
-    })
-
-    test('supplement still checks compatibility with other supplements directly', async () => {
-      // GRH7 and GRH8 are incompatible
-      const compatibilityCheckFn = (a, b) => {
-        const pair = [a, b].sort().join(':')
-        // GRH7:GRH8 incompatible, CLIG3:CAGF1 compatible
-        return pair === 'CAGF1:CLIG3'
-      }
-
-      const grh7 = { actionCode: 'GRH7', quantity: 6, unit: 'ha' }
-      const cagf1 = { actionCode: 'CAGF1', quantity: 10, unit: 'ha' }
-
-      await supplementsFor({
-        plannedActions: [baseAction, cagf1, grh7],
-        compatibilityCheckFn
-      })
-
-      // GRH8 should still have cap reduced by GRH7's allocation
-      // because supplements check compatibility with each other directly
-      expect(capHaFor('GRH8')).toBe(4)
-    })
   })
 })

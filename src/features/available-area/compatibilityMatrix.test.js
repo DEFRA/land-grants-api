@@ -163,5 +163,28 @@ describe('Compatibility Matrix', () => {
       expect(compatibilityCheckFn('GRH7', 'GRH11')).toBe(true)
       expect(compatibilityCheckFn('GRH7', 'GRH8')).toBe(false)
     })
+
+    test.each([
+      ['GRH7', 'CAGF1', true, 'its base action can share land with'],
+      ['GRH7', 'UPL1', false, 'its base action cannot share land with']
+    ])(
+      'checks %s and %s as %s in either order: an action %s',
+      async (supplement, other, expected) => {
+        mockGetCompatibilityMatrix.mockResolvedValue([
+          ...realRows,
+          { optionCode: 'CLIG3', optionCodeCompat: 'CAGF1', type: 'BASECO' }
+        ])
+
+        const lookups = [
+          await createValidationLookups(mockLogger, mockDb),
+          await createCompatibilityLookups(mockLogger, mockDb, [])
+        ]
+
+        for (const { compatibilityCheckFn } of lookups) {
+          expect(compatibilityCheckFn(supplement, other)).toBe(expected)
+          expect(compatibilityCheckFn(other, supplement)).toBe(expected)
+        }
+      }
+    )
   })
 })

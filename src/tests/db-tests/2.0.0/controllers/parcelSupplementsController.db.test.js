@@ -1,4 +1,5 @@
 import { ParcelSupplementsControllerV2 } from '~/src/features/parcel/controllers/2.0.0/parcel-supplements.controller.js'
+import { ParcelsControllerV2 } from '~/src/features/parcel/controllers/2.0.0/parcels.controller.js'
 import { connectToTestDatabase } from '~/src/tests/db-tests/setup/postgres.js'
 import { createResponseCapture } from '~/src/tests/db-tests/setup/utils.js'
 import {
@@ -165,20 +166,20 @@ describe('Parcel Supplements Controller 2.0.0', () => {
       expect(available).toBe(9) // the 9 ha of CLIG3, not the 10.0548 ha parcel
     })
 
-    test('leaves out the land of another base action the supplement cannot share', async () => {
-      // CAGF1 can share CLIG3's land, but not GRH7's
+    test('shares the land of another action its base action can share with', async () => {
+      // CAGF1 can share CLIG3's land, so GRH7 can too, with no row of its own
       const payload = selected(ha('CAGF1', 4))
 
       const available = await availableHa('GRH7', payload)
 
-      expect(available).toBe(9) // same as base action area
+      expect(available).toBe(9) // all of CLIG3
     })
 
-    test('leaves out the land of an existing agreement the supplement cannot share', async () => {
+    test('shares the land of an existing agreement its base action can share with', async () => {
       mockGetAgreements.mockResolvedValue({
         '8973-SD6154': [
           {
-            ...ha('CAGF1', 4),
+            ...ha('CAGF1', parcelHa),
             startDate: new Date('2025-01-01'),
             endDate: new Date('2099-01-01')
           }
@@ -187,7 +188,7 @@ describe('Parcel Supplements Controller 2.0.0', () => {
 
       const available = await availableHa('GRH7', {})
 
-      expect(available).toBe(9) // same as base action area
+      expect(available).toBe(9) // all of CLIG3, though CAGF1 covers the parcel
     })
 
     test('leaves a supplement what another supplement it cannot stack with leaves of the base', async () => {
@@ -199,12 +200,12 @@ describe('Parcel Supplements Controller 2.0.0', () => {
       expect(available).toBe(5) // 9 - 4 ha of GRH8 on CLIG3
     })
 
-    test('counts both another base action and another supplement', async () => {
+    test('counts another supplement on the base action, but not an action the base can share with', async () => {
       const payload = selected(ha('GRH8', 4), ha('CAGF1', 4))
 
       const available = await availableHa('GRH7', payload)
 
-      expect(available).toBe(5) // 10.0548 - 4 ha of GRH8 - 4 ha of CAGF1
+      expect(available).toBe(5) // 9 - 4 ha of GRH8
     })
 
     test('lets supplements that can stack use the whole base action', async () => {
@@ -293,9 +294,8 @@ describe('Parcel Supplements Controller 2.0.0', () => {
     })
   })
 
-  // On 10 ha, CLIG3 on 7 ha and CAGF1 on 3 ha: GRH7 and GRH8 cannot sit on
-  // CAGF1's land, and cannot overlap each other, so they have CLIG3's 7 ha
-  // between them
+  // On 10 ha, CLIG3 on 7 ha and CAGF1 on 3 ha: GRH7 and GRH8 cannot overlap
+  // each other, so they have CLIG3's 7 ha between them
   describe('a base action next to another base action', () => {
     test('offers each supplement the whole base action while the other is not selected', async () => {
       const { data } = await requestSupplements({
@@ -436,6 +436,40 @@ describe('Parcel Supplements Controller 2.0.0', () => {
         'The available area for GRH8 is 3 ha.'
       )
     })
+  })
+
+  test('a supplement selected on land its base action shares does not block /parcels', async () => {
+    // CAGF1 covers the parcel; CLIG3 and GRH7 are selected on the same land
+    mockGetAgreements.mockResolvedValue({
+      '8973-SD6154': [
+        {
+          ...ha('CAGF1', parcelHa),
+          startDate: new Date('2025-01-01'),
+          endDate: new Date('2099-01-01')
+        }
+      ]
+    })
+    const { h, getResponse } = createResponseCapture()
+
+    await ParcelsControllerV2.handler(
+      {
+        payload: {
+          sbi: '106284736',
+          parcelIds: [parcelId],
+          fields: ['actions'],
+          ...selected({ ...ha('GRH7', 9), baseActionCode: 'CLIG3' })
+        },
+        headers: { 'x-forwarded-authorization': 'defra-id-token' },
+        logger,
+        server: { postgresDb: connection }
+      },
+      h
+    )
+
+    const { actions } = getResponse().data.parcels[0]
+    const clig3 = actions.find((action) => action.code === 'CLIG3')
+    expect(clig3.availability.value).toBe(1.0548) // 10.0548 - 9 ha of CLIG3
+    expect(clig3.isAvailable).toBe(true)
   })
 
   test('should not reject the quantity of a selected supplement over the base action', async () => {

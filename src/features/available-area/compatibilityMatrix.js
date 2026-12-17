@@ -8,76 +8,56 @@ import {
  * Creates a compatibility checking function from compatibility matrix rows.
  * Two actions can overlap when any row relates them; the rows are read only
  * for the types under which actions share land (BASECO, SUPBAS and SUPCO).
- * When a supplement is checked against a non-supplement, uses the supplement's
- * base action's compatibility with that action instead.
+ *
+ * A supplement shares land with a non-supplement as its base action does, so
+ * its base action is checked in its place. Two supplements are checked against
+ * each other (SUPCO). The order of the two actions makes no difference.
  * @param {CompatibilityMatrix[]} compatibilityMatrices
- * @param {Map<string, Set<string>>} baseCodesBySupplement - Map of supplement to its base actions
+ * @param {Map<string, Set<string>>} baseCodesBySupplement - The base actions of each supplement
  * @returns {(action1: string, action2: string) => boolean}
  */
 const compatibilityCheckFromMatrix = (
   compatibilityMatrices,
   baseCodesBySupplement
 ) => {
-  return (action1, action2) => {
-    const action1Bases = baseCodesBySupplement?.get(action1)
-    const action2Bases = baseCodesBySupplement?.get(action2)
-
-    // Case 1: Supplement vs Base (action1=SUP, action2=BASE)
-    // A supplement's compatibility with a non-supplement base is checked via its base action.
-    // Rule: SUP vs BASE → Check BASE(SUP) vs BASE (BASECO)
-    // Code Replacement: action1 (SUP) is replaced with its base action
-    if (action1Bases && action1Bases.size > 0 && !action2Bases) {
-      // If action2 is the base of action1, they can always overlap (SUPBAS relationship)
-      if (action1Bases.has(action2)) {
-        return true
-      }
-      // Otherwise: replace action1 with its base and check base-to-base compatibility (BASECO)
-      const baseOfAction1 = Array.from(action1Bases)[0]
-      return compatibilityMatrices.some(
-        (a) =>
-          (a.optionCode === action2 && a.optionCodeCompat === baseOfAction1) ||
-          (a.optionCode === baseOfAction1 && a.optionCodeCompat === action2)
-      )
-    }
-
-    // Case 2: Base vs Supplement (action1=BASE, action2=SUP)
-    // Check for BASECO and SUPBAS entries directly without replacement.
-    // Rule: BASE vs SUP → Check BASE vs SUP directly (BASECO + SUPBAS)
-    // Code Replacement: None - check the matrix as-is (bidirectional)
-    if (action2Bases && action2Bases.size > 0 && !action1Bases) {
-      // If action1 is the base of action2, they can always overlap (SUPBAS relationship)
-      if (action2Bases.has(action1)) {
-        return true
-      }
-      // Otherwise: check BASE vs SUP directly in matrix (finds both BASECO and SUPBAS entries)
-      return compatibilityMatrices.some(
-        (a) =>
-          (a.optionCode === action1 && a.optionCodeCompat === action2) ||
-          (a.optionCode === action2 && a.optionCodeCompat === action1)
-      )
-    }
-
-    // Case 3: Supplement vs Supplement (action1=SUP, action2=SUP)
-    // Check supplement-to-supplement compatibility directly.
-    // Rule: SUP vs SUP → Check SUP vs SUP directly (SUPCO)
-    // Code Replacement: None - check the matrix as-is (bidirectional)
-    if (action1Bases && action2Bases) {
-      return compatibilityMatrices.some(
-        (a) =>
-          (a.optionCode === action1 && a.optionCodeCompat === action2) ||
-          (a.optionCode === action2 && a.optionCodeCompat === action1)
-      )
-    }
-
-    // Case 4: Base vs Base (action1=BASE, action2=BASE)
-    // Check base-to-base compatibility directly.
-    // Rule: BASE vs BASE → Check BASE vs BASE directly (BASECO)
-    // Code Replacement: None - check the matrix as-is (bidirectional)
-    return compatibilityMatrices.some(
+  const areRelated = (
+    /** @type {string} */ action1,
+    /** @type {string} */ action2
+  ) =>
+    compatibilityMatrices.some(
       (a) =>
-        (a.optionCode === action1 && a.optionCodeCompat === action2) ||
-        (a.optionCode === action2 && a.optionCodeCompat === action1)
+        (a.optionCode === action2 && a.optionCodeCompat === action1) ||
+        (a.optionCode === action1 && a.optionCodeCompat === action2)
     )
+
+  const supplementSharesLandWith = (
+    /** @type {Set<string>} */ baseCodes,
+    /** @type {string} */ other
+  ) => {
+    // Every supplement enabled today has a single base action. One with several would
+    // need the base action it is applied for on, which is not known here.
+    const [baseCode] = baseCodes
+    return baseCodes.has(other) || areRelated(baseCode, other)
+  }
+
+  return (action1, action2) => {
+    const bases1 = baseCodesBySupplement.get(action1)
+    const bases2 = baseCodesBySupplement.get(action2)
+
+    // Scenario 1.1 (BASECO): action1=GRH8_26 && action2=CAGF1
+    // Scenario 1.2 (SUPBAS): action1=GRH8_26 && action2=CLIG3_26
+    if (bases1 && !bases2) {
+      return supplementSharesLandWith(bases1, action2)
+    }
+
+    // Scenario 2 (SUPBAS): action1=CLIG3_26 && action2=GRH8_26
+    if (bases2 && !bases1) {
+      return supplementSharesLandWith(bases2, action1)
+    }
+
+    // Scenario 3 (SUPCO): action1=GRH7_26 && action2=GRH8_26
+    // Scenario 4 (BASECO): action1=CLIG3_26 && action2=CAGF1
+    return areRelated(action1, action2)
   }
 }
 

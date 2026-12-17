@@ -33,24 +33,24 @@ This document describes the compatibility checking logic implemented in `/src/fe
 
 ## Case Analysis Table
 
-| #   | Case             | Input Actions            | Action 1     | Action 2     | Replacement         | Matrix Check       | Direction     | Compat Type     |
-| --- | ---------------- | ------------------------ | ------------ | ------------ | ------------------- | ------------------ | ------------- | --------------- |
-| 1   | **SUP vs BASE**  | (Supplement, Base)       | action1=SUP  | action2=BASE | action1 → BASE(SUP) | BASE(SUP) vs BASE  | Bidirectional | BASECO          |
-| 2   | **BASE vs SUP**  | (Base, Supplement)       | action1=BASE | action2=SUP  | None                | BASE vs SUP as-is  | Bidirectional | BASECO + SUPBAS |
-| 3   | **SUP vs SUP**   | (Supplement, Supplement) | action1=SUP  | action2=SUP  | None                | SUP vs SUP as-is   | Bidirectional | SUPCO           |
-| 4   | **BASE vs BASE** | (Base, Base)             | action1=BASE | action2=BASE | None                | BASE vs BASE as-is | Bidirectional | BASECO          |
+| #   | Case             | Input Actions            | Action 1     | Action 2     | Replacement         | Matrix Check       | Direction     | Compat Type |
+| --- | ---------------- | ------------------------ | ------------ | ------------ | ------------------- | ------------------ | ------------- | ----------- |
+| 1   | **SUP vs BASE**  | (Supplement, Base)       | action1=SUP  | action2=BASE | action1 → BASE(SUP) | BASE(SUP) vs BASE  | Bidirectional | BASECO      |
+| 2   | **BASE vs SUP**  | (Base, Supplement)       | action1=BASE | action2=SUP  | action2 → BASE(SUP) | BASE vs BASE(SUP)  | Bidirectional | BASECO      |
+| 3   | **SUP vs SUP**   | (Supplement, Supplement) | action1=SUP  | action2=SUP  | None                | SUP vs SUP as-is   | Bidirectional | SUPCO       |
+| 4   | **BASE vs BASE** | (Base, Base)             | action1=BASE | action2=BASE | None                | BASE vs BASE as-is | Bidirectional | BASECO      |
 
 ---
 
 ## Key Rules
 
-| Scenario                          | Behavior                                     | Why                                                                          |
-| --------------------------------- | -------------------------------------------- | ---------------------------------------------------------------------------- |
-| **Own Base Relationship**         | Always return `true` (can overlap)           | Supplements can always sit on their own base (SUPBAS)                        |
-| **Code Replacement**              | Only in Case 1 (SUP vs BASE)                 | Supplements inherit base action's compatibility with other bases             |
-| **Bidirectional Check**           | All cases check both directions              | Matrix entries can be in either direction                                    |
-| **Special Handling**              | SUPBAS entries found in Case 2 (BASE vs SUP) | Direct check finds supplement base relationships                             |
-| **No Replacement in Other Cases** | Cases 2, 3, 4 check as-is                    | Base-to-base, base-to-sup, and sup-to-sup relationships are checked directly |
+| Scenario                          | Behavior                                | Why                                                                                                         |
+| --------------------------------- | --------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| **Own Base Relationship**         | Always return `true` (can overlap)      | Supplements can always sit on their own base (SUPBAS)                                                       |
+| **Code Replacement**              | Cases 1 and 2 (a supplement and a base) | Supplements inherit base action's compatibility with other bases, whichever order the two are given in      |
+| **Bidirectional Check**           | All cases check both directions         | Matrix entries can be in either direction                                                                   |
+| **Several Bases**                 | The supplement's first base is used     | Every supplement enabled today has a single base; one with several would need the base it is applied for on |
+| **No Replacement in Other Cases** | Cases 3, 4 check as-is                  | Sup-to-sup and base-to-base relationships are checked directly                                              |
 
 ---
 
@@ -73,8 +73,8 @@ START: Check compatibility between action1 and action2
 │  └─ YES: CASE 2 (BASE vs SUP)
 │     ├─ Is action1 the base of action2?
 │     │  ├─ YES: return true (own base can overlap)
-│     │  └─ NO: Check BASE vs SUP directly in matrix
-│     │        (finds both BASECO and SUPBAS entries)
+│     │  └─ NO: Replace action2 with its base
+│     │        Check action1 vs BASE(action2) (BASECO)
 │     └─ END
 │
 ├─ action1 is SUPPLEMENT and action2 is SUPPLEMENT?
@@ -96,7 +96,7 @@ START: Check compatibility between action1 and action2
 
 ```
 GRH7_26 is a supplement of CLIG3_26
-CLIGF3_26 ✓ CAGF1 (compatible via BASECO)
+CLIG3_26 ✓ CAGF1 (compatible via BASECO)
 GRH7_26 ✗ CAGF1 (incompatible - no BASECO entry)
 ```
 
