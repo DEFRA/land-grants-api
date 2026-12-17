@@ -215,6 +215,26 @@ const config = convict({
       default: '',
       env: 'LAND_GRANTS_ENCRYPTION_KEY',
       sensitive: true
+    },
+    jwt: {
+      audience: {
+        doc: 'Audience value referring to our service in JWTs accepted from API consumers',
+        format: String,
+        default: 'land-grants-api',
+        env: 'AUTH_JWT_AUDIENCE'
+      },
+      issuer: {
+        doc: 'Issuer name for JWTs accepted from API consumers; configured by CDP',
+        format: String,
+        default: '',
+        env: 'CDP_JWT_ISSUER'
+      },
+      jwksUri: {
+        doc: 'Where to find public keys (belonging to AWS) used to verify JWT tokens. Configured by CDP.',
+        format: String,
+        env: 'CDP_JWT_JWKS_URI',
+        ...(isProduction ? {} : { default: 'https://www.example.com' })
+      }
     }
   },
   root: {
