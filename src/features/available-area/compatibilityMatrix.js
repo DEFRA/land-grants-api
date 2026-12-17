@@ -14,7 +14,10 @@ import {
  * @param {Map<string, Set<string>>} baseCodesBySupplement - Map of supplement to its base actions
  * @returns {(action1: string, action2: string) => boolean}
  */
-const compatibilityCheckFromMatrix = (compatibilityMatrices, baseCodesBySupplement) => {
+const compatibilityCheckFromMatrix = (
+  compatibilityMatrices,
+  baseCodesBySupplement
+) => {
   return (action1, action2) => {
     const action1Bases = baseCodesBySupplement?.get(action1)
     const action2Bases = baseCodesBySupplement?.get(action2)
@@ -90,7 +93,10 @@ export const createValidationLookups = async (logger, db) => {
   const compatibilityMatrices = await getCompatibilityMatrix(logger, db)
   const baseCodesBySupplement = getBaseCodesBySupplement(compatibilityMatrices)
   return {
-    compatibilityCheckFn: compatibilityCheckFromMatrix(compatibilityMatrices, baseCodesBySupplement),
+    compatibilityCheckFn: compatibilityCheckFromMatrix(
+      compatibilityMatrices,
+      baseCodesBySupplement
+    ),
     baseCodesBySupplement
   }
 }
@@ -111,7 +117,10 @@ export const createCompatibilityLookups = async (
   const compatibilityMatrices = await getCompatibilityMatrix(logger, db)
   const baseCodesBySupplement = getBaseCodesBySupplement(compatibilityMatrices)
   return {
-    compatibilityCheckFn: compatibilityCheckFromMatrix(compatibilityMatrices, baseCodesBySupplement),
+    compatibilityCheckFn: compatibilityCheckFromMatrix(
+      compatibilityMatrices,
+      baseCodesBySupplement
+    ),
     actionCodesWithSupplements: getActionCodesWithSupplements(
       compatibilityMatrices,
       supportedActionCodes
