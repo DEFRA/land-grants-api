@@ -253,6 +253,46 @@ describe('Parcel Supplements Controller 2.0.0', () => {
     })
   })
 
+  describe('a supplement that must fill its base action', () => {
+    beforeEach(() => {
+      mockGetEnabledActions.mockResolvedValue([
+        enabledAction('CLIG3', 0),
+        enabledAction('GRH8', 1),
+        {
+          ...enabledAction('GRH10', 2),
+          rules: [
+            {
+              name: 'supplement-fills-base-action-area',
+              version: '1.0.0',
+              description: 'Does it fill its base action?',
+              config: {}
+            }
+          ]
+        }
+      ])
+    })
+
+    test('is available when the whole base action is left for it', async () => {
+      const grh10 = await supplementOf('GRH10', {})
+
+      expect(grh10.availability.value).toBe(9)
+      expect(grh10.isAvailable).toBe(true)
+      expect(grh10.unavailableReason).toBeUndefined()
+    })
+
+    test('is unavailable when another supplement takes part of the base action', async () => {
+      const payload = selected({ ...ha('GRH8', 4), baseActionCode: 'CLIG3' })
+
+      const grh10 = await supplementOf('GRH10', payload)
+
+      expect(grh10.availability.value).toBe(5)
+      expect(grh10.isAvailable).toBe(false)
+      expect(grh10.unavailableReason.reason).toBe(
+        'GRH10 must be applied to the exact same area as its base action, CLIG3'
+      )
+    })
+  })
+
   // On 10 ha, CLIG3 on 7 ha and CAGF1 on 3 ha: GRH7 and GRH8 cannot sit on
   // CAGF1's land, and cannot overlap each other, so they have CLIG3's 7 ha
   // between them

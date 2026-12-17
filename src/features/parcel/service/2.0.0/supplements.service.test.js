@@ -118,6 +118,37 @@ describe('getSupplementsWithAvailability', () => {
     }
   )
 
+  test('gives the supplement rules the base action and the area it is selected on', async () => {
+    const grh7 = { actionCode: 'GRH7', quantity: 4, unit: 'ha' }
+
+    await supplementsFor({ plannedActions: [baseAction, grh7] })
+
+    expect(callFor('GRH8')[3].supplementBaseActions).toEqual({
+      GRH7: {
+        baseCodes: ['CLIG3'],
+        baseActionCode: 'CLIG3',
+        baseAction: { actionCode: 'CLIG3', areaSqm: 100000 }
+      },
+      GRH8: {
+        baseCodes: ['CLIG3'],
+        baseActionCode: 'CLIG3',
+        baseAction: { actionCode: 'CLIG3', areaSqm: 100000 }
+      }
+    })
+  })
+
+  test('names every base of a supplement for the rules, with the base action asked about', async () => {
+    await supplementsFor({
+      enabledActions: [supplementAction('CLIG3'), supplementAction('SPM3')]
+    })
+
+    expect(callFor('SPM3')[3].supplementBaseActions.SPM3).toEqual({
+      baseCodes: ['CLIG3', 'AGF1'],
+      baseActionCode: 'CLIG3',
+      baseAction: { actionCode: 'CLIG3', areaSqm: 100000 }
+    })
+  })
+
   test('works out the base action area from square metres', async () => {
     await supplementsFor({
       plannedActions: [{ actionCode: 'CLIG3', quantity: 25000, unit: 'sqm' }]

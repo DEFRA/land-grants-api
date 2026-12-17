@@ -14,6 +14,7 @@ export const UNAVAILABLE_REASON_CODES = [
 
 export const EXISTING_ACTIONS_DO_NOT_FIT_REASON =
   'Your existing actions do not fit on this land parcel. Please contact the RPA to resolve this.'
+
 export const EXISTING_ACTIONS_DO_NOT_FIT_ON_LENGTH_REASON =
   'Your existing actions do not fit on the available length for this land parcel. Please contact the RPA to resolve this.'
 

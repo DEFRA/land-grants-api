@@ -20,6 +20,8 @@ import {
  * @param {Pool} context.postgresDb - The postgres database
  * @param {Logger} context.logger - The logger
  * @param {AvailableLength} [context.availableLength] - The boundary still claimable, for a linear action
+ * @param {SupplementBaseActions} [context.supplementBaseActions] - For a supplement on /parcels/supplements, its base action and that action's area
+ * @param {number} [context.areaCapSqm] - For a supplement on /parcels/supplements, what its base action leaves it, in square metres
  * @returns {Promise<RulesResult>} The rule results
  */
 export async function runParcelRules(action, actions, context) {
@@ -29,7 +31,9 @@ export async function runParcelRules(action, actions, context) {
     parcel,
     postgresDb,
     logger,
-    availableLength
+    availableLength,
+    supplementBaseActions,
+    areaCapSqm
   } = context
 
   const quantityFreeRules = excludeRulesRequiring(
@@ -70,7 +74,9 @@ export async function runParcelRules(action, actions, context) {
       },
       db: postgresDb,
       logger,
-      availableLength
+      availableLength,
+      supplementBaseActions,
+      areaCapSqm
     }
   )
 
@@ -96,4 +102,5 @@ export async function runParcelRules(action, actions, context) {
  * @import {RuleEngineApplication, LandParcel} from '~/src/features/rules-engine/rules.d.js'
  * @import {CompatibilityCheckFn} from '~/src/features/available-area/available-area.d.js'
  * @import {AvailableLength} from '~/src/features/available-length/available-length.d.js'
+ * @import {SupplementBaseActions} from '~/src/features/application/service/supplement-base-actions.js'
  */

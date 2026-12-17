@@ -378,6 +378,33 @@ describe('requirementProviders', () => {
       )
     })
 
+    it('holds a supplement to the base action /parcels/supplements worked out', async () => {
+      const availableArea = { availableAreaSqm: 5000 }
+      const supplementBaseActions = {
+        baseCodes: ['CLIG3_26'],
+        baseActionCode: 'CLIG3_26',
+        baseAction: { actionCode: 'CLIG3_26', areaSqm: 4000 }
+      }
+      const held = { availableAreaSqm: 4000 }
+      getAvailableArea.mockResolvedValue(availableArea)
+      capSupplementAtBaseActions.mockReturnValue(held)
+
+      const value = await provider.fetch(
+        {},
+        { ...ctx, supplementBaseActions, areaCapSqm: 4000 }
+      )
+
+      expect(value).toBe(held)
+      expect(capSupplementAtBaseActions).toHaveBeenCalledWith(
+        availableArea,
+        action.code,
+        supplementBaseActions,
+        4000
+      )
+      expect(getSupplementBaseActions).not.toHaveBeenCalled()
+      expect(getAreaLeftWithinBaseActions).not.toHaveBeenCalled()
+    })
+
     it('holds a supplement to its base actions when validating', async () => {
       const availableArea = { availableAreaSqm: 5000 }
       const supplementBaseActions = {
@@ -580,6 +607,13 @@ describe('requirementProviders', () => {
         actions,
         baseCodesBySupplement
       )
+    })
+
+    it('uses the base actions /parcels/supplements worked out, when it gives them', async () => {
+      const value = await provider.fetch({}, { ...ctx, supplementBaseActions })
+
+      expect(value).toBe(supplementBaseActions)
+      expect(getSupplementBaseActions).not.toHaveBeenCalled()
     })
 
     it('finds no base actions without the compatibility matrix', async () => {
