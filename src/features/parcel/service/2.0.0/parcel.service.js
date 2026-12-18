@@ -123,7 +123,8 @@ async function getActionWithAvailability(displayedAction, context) {
     actionCodesWithSupplements = new Set(),
     availableAreaCapSqm = {},
     areaCapExplanations = {},
-    supplementBaseActions = {}
+    supplementBaseActions = {},
+    baseCodesBySupplement
   } = preparedActions
   const { code } = displayedAction
 
@@ -138,7 +139,8 @@ async function getActionWithAvailability(displayedAction, context) {
       logger,
       parcelDataCache,
       areaCapSqm: availableAreaCapSqm[code],
-      areaCapExplanation: areaCapExplanations[code]
+      areaCapExplanation: areaCapExplanations[code],
+      baseCodesBySupplement
     })
 
   actionWithAvailability.hasSupplements = actionCodesWithSupplements.has(code)

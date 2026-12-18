@@ -139,6 +139,23 @@ describe('Compatibility Matrix', () => {
 
       expect(actionCodesWithSupplements).toEqual(new Set(['AB1']))
     })
+
+    test('returns the base actions of each supplement', async () => {
+      mockGetCompatibilityMatrix.mockResolvedValue([
+        supbas('AB1', 'SP1'),
+        supbas('AB2', 'SP1')
+      ])
+
+      const { baseCodesBySupplement } = await createCompatibilityLookups(
+        mockLogger,
+        mockDb,
+        []
+      )
+
+      expect(baseCodesBySupplement).toEqual(
+        new Map([['SP1', new Set(['AB1', 'AB2'])]])
+      )
+    })
   })
 
   const realRows = [

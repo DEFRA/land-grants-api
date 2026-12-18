@@ -154,12 +154,15 @@ const ParcelsControllerV2 = {
 
       // All enabled actions are supported, including supplemental only actions,
       // so base actions are flagged as having supplements
-      const { compatibilityCheckFn, actionCodesWithSupplements } =
-        await createCompatibilityLookups(
-          request.logger,
-          postgresDb,
-          enabledActions
-        )
+      const {
+        compatibilityCheckFn,
+        actionCodesWithSupplements,
+        baseCodesBySupplement
+      } = await createCompatibilityLookups(
+        request.logger,
+        postgresDb,
+        enabledActions
+      )
 
       /** @type {AgreementsByParcel} */
       let agreements = {}
@@ -181,7 +184,8 @@ const ParcelsControllerV2 = {
       const preparedActions = {
         displayedActions,
         unitByActionCode,
-        actionCodesWithSupplements
+        actionCodesWithSupplements,
+        baseCodesBySupplement
       }
 
       const responseParcels = await Promise.all(

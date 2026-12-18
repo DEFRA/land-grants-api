@@ -213,7 +213,8 @@ export const requirementProviders = {
         compatibilityCheckFn,
         landAction,
         db,
-        logger
+        logger,
+        baseCodesBySupplement
       )
 
       // /parcels/supplements has already worked out the supplement's base

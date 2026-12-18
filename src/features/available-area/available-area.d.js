@@ -56,6 +56,7 @@
  * @property {DesignationOverlap[]} [sssiAndHfOverlap] - Per land cover: area intersecting both SSSI and HF (parallel to landCoversForParcel)
  * @property {{[actionCode: string]: boolean}} [sssiActionEligibility] - Whether each action is eligible for SSSI land
  * @property {{[actionCode: string]: boolean}} [hfActionEligibility] - Whether each action is eligible for HF land
+ * @property {Map<string, Set<string>>} [baseCodesBySupplement] - The base actions of each supplement, to keep each supplement within its base actions' land
  */
 
 /**
