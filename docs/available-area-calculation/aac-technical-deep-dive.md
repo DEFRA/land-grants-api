@@ -22,11 +22,12 @@ The LP's decision variables represent **how much area of each existing action to
 
 ### What constrains the LP
 
-Three types of constraint ensure the solution is physically valid:
+Four types of constraint ensure the solution is physically valid:
 
 1. **Demand** -- each existing action's total area must be fully allocated across the land covers it is eligible for.
 2. **Eligibility** -- an action can only be placed on a land cover it is eligible for (handled implicitly by only creating variables for valid action/land-cover pairs).
 3. **Capacity** -- on any single land cover, the total area used by mutually incompatible actions (including the target) cannot exceed the land cover's area. Compatible actions can share ("stack on") the same physical space, so they do not compete for capacity.
+4. **Within base** -- on any single land cover, a supplement cannot have more area than its base actions on the parcel have there, so a supplement only sits on its base actions' land. This applies to the target and to the existing actions, and the target counts as a base action for an existing supplement. A supplement none of whose base actions are on the parcel is left as any other action.
 
 ---
 
@@ -75,6 +76,7 @@ The LP model is constructed in the format required by `javascript-lp-solver`:
 
 - One **demand** constraint per existing action (type: `equal`). The sum of that action's variables across all land covers must equal its area.
 - One **capacity** constraint per clique per land cover (type: `max`). For each maximal clique and each land cover, the sum of allocations for clique members eligible for that land cover must not exceed the land cover's area. If the target action is a member of the clique (i.e. it is incompatible with the other members), its `t` variable is included in the sum.
+- One **within base** constraint per supplement per land cover it is eligible for (type: `max` 0), when any of its base actions are on the parcel: the supplement's variable minus the sum of its base actions' variables on that land cover. The base actions of each supplement come from the `SUPBAS` rows, passed in as `baseCodesBySupplement`.
 
 **Objective:** Maximise `availableArea`, which is the sum of all `t` variables.
 

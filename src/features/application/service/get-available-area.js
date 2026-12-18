@@ -48,6 +48,7 @@ export const otherAreaActionsOnParcel = (action, landAction, actions) => {
  * @param {Omit<LandAction, 'sbi'>} landAction - The land action
  * @param {object} db - The database
  * @param {object} logger - The logger
+ * @param {Map<string, Set<string>>} [baseCodesBySupplement] - The base actions of each supplement, to keep each supplement within its base actions' land
  * @returns {Promise<object>} The validation result
  */
 export async function getAvailableArea(
@@ -57,7 +58,8 @@ export async function getAvailableArea(
   compatibilityCheckFn,
   landAction,
   db,
-  logger
+  logger,
+  baseCodesBySupplement
 ) {
   // Other actions requested for this same parcel in this submission also
   // compete for the parcel's area, alongside persisted agreements - both
@@ -84,7 +86,7 @@ export async function getAvailableArea(
     action.code,
     existingActions,
     compatibilityCheckFn,
-    aacDataRequirements
+    { ...aacDataRequirements, baseCodesBySupplement }
   )
 
   return {

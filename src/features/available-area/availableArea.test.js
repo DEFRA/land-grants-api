@@ -83,3 +83,92 @@ describe('Available area and designation eligibility', () => {
     expect(result.availableAreaHectares).toBe(10)
   })
 })
+
+describe('Available area and supplements within their base actions', () => {
+  const GRASSLAND = '130'
+  const WOODLAND = '332'
+  const FARM_BUILDING = '371'
+  const landCovers = (...classCodes) =>
+    classCodes.map((code) => ({
+      landCoverCode: code,
+      landCoverClassCode: code
+    }))
+
+  // SD5263-8870
+  const parcel = [
+    { landCoverClassCode: GRASSLAND, areaSqm: 46109 },
+    { landCoverClassCode: WOODLAND, areaSqm: 38755 },
+    { landCoverClassCode: FARM_BUILDING, areaSqm: 43 }
+  ]
+  const actionLandCovers = {
+    CLIG3_26: landCovers(GRASSLAND),
+    AGF1_26: landCovers(GRASSLAND),
+    CAGF1: landCovers(GRASSLAND),
+    SPM5_26: landCovers(GRASSLAND, WOODLAND, FARM_BUILDING),
+    GRH7_26: landCovers(GRASSLAND, WOODLAND, FARM_BUILDING)
+  }
+  const baseCodesBySupplement = new Map([
+    ['SPM5_26', new Set(['AGF1_26'])],
+    ['GRH7_26', new Set(['CLIG3_26'])]
+  ])
+  const compatible = new Set([
+    'AGF1_26:CLIG3_26',
+    'AGF1_26:SPM5_26',
+    'CAGF1:CLIG3_26',
+    'CLIG3_26:GRH7_26'
+  ])
+  const compatibilityCheckFn = (code1, code2) =>
+    compatible.has([code1, code2].sort().join(':'))
+
+  const ha = (actionCode, hectares) => ({
+    actionCode,
+    areaSqm: Math.round(hectares * HECTARE_SQM)
+  })
+
+  const availableHa = (target, existing, withBases = true) =>
+    findMaximumAvailableArea(target, existing, compatibilityCheckFn, {
+      landCoverCodesForAppliedForAction: actionLandCovers[target],
+      landCoversForParcel: parcel,
+      landCoversForExistingActions: Object.fromEntries(
+        existing.map(({ actionCode }) => [
+          actionCode,
+          actionLandCovers[actionCode]
+        ])
+      ),
+      landCoverToString: (code) => code,
+      ...(withBases && { baseCodesBySupplement })
+    }).availableAreaHectares
+
+  test('keeps an existing supplement on its base action land, leaving none for an action it cannot share with', () => {
+    const existing = [ha('AGF1_26', 4.6109), ha('SPM5_26', 4.6109)]
+
+    // Without the base actions, SPM5_26 is put on the woodland and farm building
+    expect(availableHa('CLIG3_26', existing, false)).toBe(3.8798)
+    expect(availableHa('CLIG3_26', existing)).toBe(0)
+  })
+
+  test('leaves an action the land of the base action the existing supplement does not cover', () => {
+    const existing = [ha('AGF1_26', 2), ha('SPM5_26', 2)]
+
+    expect(availableHa('CLIG3_26', existing)).toBe(2.6109) // 4.6109 - 2 ha of SPM5_26
+  })
+
+  test('keeps the supplement worked out on its base action land', () => {
+    // CAGF1 covers all of CLIG3_26's land, and GRH7_26 cannot share it
+    const existing = [ha('CLIG3_26', 4.6109), ha('CAGF1', 4.6109)]
+
+    expect(availableHa('GRH7_26', existing, false)).toBe(3.8798)
+    expect(availableHa('GRH7_26', existing)).toBe(0)
+  })
+
+  test('lets an existing supplement sit on the land of the base action worked out', () => {
+    // SPM5_26 needs AGF1_26's land, so AGF1_26 must have at least 2 ha
+    const existing = [ha('SPM5_26', 2)]
+
+    expect(availableHa('AGF1_26', existing)).toBe(4.6109)
+  })
+
+  test('leaves a supplement whose base actions are not on the parcel as any other action', () => {
+    expect(availableHa('GRH7_26', [ha('CAGF1', 4.6109)])).toBe(3.8798)
+  })
+})

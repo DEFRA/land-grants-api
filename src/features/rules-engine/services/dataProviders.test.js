@@ -374,7 +374,28 @@ describe('requirementProviders', () => {
         compatibilityCheckFn,
         landAction,
         db,
-        logger
+        logger,
+        undefined
+      )
+    })
+
+    it('passes the base actions of each supplement to the calculation', async () => {
+      const baseCodesBySupplement = new Map([
+        ['GRH7_26', new Set(['CLIG3_26'])]
+      ])
+      getAvailableArea.mockResolvedValue({ availableAreaSqm: 5000 })
+
+      await provider.fetch({}, { ...ctx, baseCodesBySupplement })
+
+      expect(getAvailableArea).toHaveBeenCalledWith(
+        action,
+        actions,
+        agreements,
+        compatibilityCheckFn,
+        landAction,
+        db,
+        logger,
+        baseCodesBySupplement
       )
     })
 
