@@ -714,11 +714,11 @@ function buildWithinBaseActionConstraints(
       constraints[constraintKey] = { max: 0 }
 
       variables[getVarName(label, lcIdx)][constraintKey] = 1
-      for (const base of basesOnParcel) {
-        const baseVar = variables[getVarName(base, lcIdx)]
-        if (baseVar) {
-          baseVar[constraintKey] = -1
-        }
+      const baseVars = basesOnParcel
+        .map((base) => variables[getVarName(base, lcIdx)])
+        .filter(Boolean)
+      for (const baseVar of baseVars) {
+        baseVar[constraintKey] = -1
       }
     }
   }

@@ -367,16 +367,15 @@ describe('requirementProviders', () => {
       const value = await provider.fetch({}, ctx)
 
       expect(value).toBe(availableArea)
-      expect(getAvailableArea).toHaveBeenCalledWith(
-        action,
+      expect(getAvailableArea).toHaveBeenCalledWith(action, {
         actions,
         agreements,
         compatibilityCheckFn,
         landAction,
         db,
         logger,
-        undefined
-      )
+        baseCodesBySupplement: undefined
+      })
     })
 
     it('passes the base actions of each supplement to the calculation', async () => {
@@ -387,8 +386,7 @@ describe('requirementProviders', () => {
 
       await provider.fetch({}, { ...ctx, baseCodesBySupplement })
 
-      expect(getAvailableArea).toHaveBeenCalledWith(
-        action,
+      expect(getAvailableArea).toHaveBeenCalledWith(action, {
         actions,
         agreements,
         compatibilityCheckFn,
@@ -396,7 +394,7 @@ describe('requirementProviders', () => {
         db,
         logger,
         baseCodesBySupplement
-      )
+      })
     })
 
     it('holds a supplement to the base action /parcels/supplements worked out', async () => {

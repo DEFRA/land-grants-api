@@ -45,15 +45,14 @@ describe('getAvailableArea', () => {
   }
 
   const availableAreaFor = (action, agreements = [], siblings = []) =>
-    getAvailableArea(
-      action,
+    getAvailableArea(action, {
       actions,
       agreements,
       compatibilityCheckFn,
-      { ...landAction, actions: [action, ...siblings] },
+      landAction: { ...landAction, actions: [action, ...siblings] },
       db,
       logger
-    )
+    })
 
   beforeEach(() => {
     vi.clearAllMocks()
