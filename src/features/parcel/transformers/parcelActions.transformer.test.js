@@ -34,6 +34,23 @@ describe('areaActionsTransformer', () => {
     expect(result).toEqual([{ actionCode: 'UPL1', areaSqm: 51267 }])
   })
 
+  test('should keep the base action a supplement names', () => {
+    const plannedActions = [
+      {
+        actionCode: 'SPM3',
+        quantity: 1000,
+        unit: 'sqm',
+        baseActionCode: 'CLIG3'
+      }
+    ]
+
+    const result = areaActionsTransformer(plannedActions)
+
+    expect(result).toEqual([
+      { actionCode: 'SPM3', areaSqm: 1000, baseActionCode: 'CLIG3' }
+    ])
+  })
+
   test('should return empty array when plannedActions is null', () => {
     const plannedActions = null
 

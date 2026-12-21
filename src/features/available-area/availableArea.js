@@ -7,6 +7,10 @@
 import _solver from 'javascript-lp-solver'
 import { sqmToHaRounded } from '~/src/features/common/helpers/measurement.js'
 import { mergeLandCoverCodes } from '~/src/features/land-cover-codes/services/merge-land-cover-codes.js'
+import {
+  addBaseActionPreferences,
+  namedBaseAreas
+} from './baseActionPreference.js'
 
 /** @type {import('javascript-lp-solver').SolverAPI} */
 const solver = /** @type {any} */ (_solver)
@@ -42,6 +46,8 @@ export function findMaximumAvailableArea(
     hfActionEligibility,
     baseCodesBySupplement = new Map()
   } = dataRequirements
+
+  const namedAreas = namedBaseAreas(existingActions)
 
   // Consolidate duplicate action codes by summing their areas
   existingActions = consolidateActions(existingActions)
@@ -191,6 +197,11 @@ export function findMaximumAvailableArea(
     wrappedCompatibilityCheck
   )
 
+  const baseCodesOf = (/** @type {string} */ label) =>
+    baseCodesBySupplement.get(
+      label === targetLabel ? applyingForAction : label
+    ) ?? NO_BASE_CODES
+
   // Build and solve the LP model
   const model = buildLpModel(
     targetLabel,
@@ -198,15 +209,17 @@ export function findMaximumAvailableArea(
     effectiveLandCovers,
     eligibility,
     cliques,
-    (/** @type {string} */ label) =>
-      baseCodesBySupplement.get(
-        label === targetLabel ? applyingForAction : label
-      ) ?? NO_BASE_CODES
+    baseCodesOf
   )
+  const stages = addBaseActionPreferences(model, {
+    target: { label: targetLabel, code: applyingForAction },
+    existingActions,
+    namedAreas,
+    eligibility,
+    baseCodesOf
+  })
 
-  const result = /** @type {import('javascript-lp-solver').SolveResult} */ (
-    solver.Solve(model)
-  )
+  const result = solveInStages(model, stages)
 
   const context = {
     solution: result.feasible ? result : null,
@@ -246,6 +259,30 @@ export function findMaximumAvailableArea(
     totalValidLandCoverSqm,
     context
   }
+}
+
+/**
+ * Maximises each stage in turn, holding on to what the earlier ones reached,
+ * and then the model's own objective.
+ * @param {any} model - The LP model
+ * @param {string[]} stages - The attributes to maximise first, in order
+ * @returns {import('javascript-lp-solver').SolveResult}
+ */
+function solveInStages(model, stages) {
+  const constraints = { ...model.constraints }
+  const solve = (/** @type {string} */ optimize) =>
+    /** @type {import('javascript-lp-solver').SolveResult} */ (
+      solver.Solve({ ...model, optimize, constraints })
+    )
+
+  for (const stage of stages) {
+    const { feasible, result } = solve(stage)
+    // No stage can make the model infeasible, so the actions do not fit
+    if (!feasible) break
+    constraints[stage] = { min: result ?? 0 }
+  }
+
+  return solve(model.optimize)
 }
 
 /**
@@ -697,7 +734,7 @@ function buildWithinBaseActionConstraints(
  * @param {Map<string, number[]>} eligibility
  * @param {string[][]} cliques
  * @param {(label: string) => Set<string>} baseCodesOf - The base actions of a supplement, by its label
- * @returns {object} LP model
+ * @returns {{optimize: string, opType: string, constraints: object, variables: {[key: string]: object}}} LP model
  */
 function buildLpModel(
   targetAction,

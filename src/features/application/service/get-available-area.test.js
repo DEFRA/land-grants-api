@@ -8,10 +8,12 @@ vi.mock('~/src/features/available-area/availableAreaDataRequirements.js')
 vi.mock('~/src/features/available-area/explanations.js')
 
 describe('getAvailableArea', () => {
-  // CMOR1 is measured in hectares, CSAM1 in square metres, BND1 in metres and
-  // WBD1 by count
+  // CMOR1, CLIG3 and its supplement SPM3 are measured in hectares, CSAM1 in
+  // square metres, BND1 in metres and WBD1 by count
   const actions = [
     { code: 'CMOR1', applicationUnitOfMeasurement: 'ha' },
+    { code: 'CLIG3', applicationUnitOfMeasurement: 'ha' },
+    { code: 'SPM3', applicationUnitOfMeasurement: 'ha' },
     { code: 'CSAM1', applicationUnitOfMeasurement: 'sqm' },
     { code: 'BND1', applicationUnitOfMeasurement: 'm' },
     { code: 'WBD1', applicationUnitOfMeasurement: 'count' }
@@ -114,6 +116,17 @@ describe('getAvailableArea', () => {
 
       expect(existingActionsPassed()).toEqual([
         { actionCode: 'CSAM1', areaSqm: 250 }
+      ])
+    })
+
+    it('keeps the base action a sibling supplement names', async () => {
+      const action = { code: 'CLIG3', quantity: 2 }
+      const sibling = { code: 'SPM3', quantity: 1.5, baseActionCode: 'CLIG3' }
+
+      await availableAreaFor(action, [], [sibling])
+
+      expect(existingActionsPassed()).toEqual([
+        { actionCode: 'SPM3', areaSqm: 15000, baseActionCode: 'CLIG3' }
       ])
     })
 

@@ -29,6 +29,16 @@ Four types of constraint ensure the solution is physically valid:
 3. **Capacity** -- on any single land cover, the total area used by mutually incompatible actions (including the target) cannot exceed the land cover's area. Compatible actions can share ("stack on") the same physical space, so they do not compete for capacity.
 4. **Within base** -- on any single land cover, a supplement cannot have more area than its base actions on the parcel have there, so a supplement only sits on its base actions' land. This applies to the target and to the existing actions, and the target counts as a base action for an existing supplement. A supplement none of whose base actions are on the parcel is left as any other action.
 
+### Which base action a supplement goes on
+
+When an existing supplement could sit on more than one base action on the parcel, the LP does not choose freely between them. In order, it goes on:
+
+1. The base action its `baseActionCode` names, for the area that names it.
+2. The largest base action, then the next largest for what does not fit. Base actions of the same size are treated alike, so the LP can use either.
+3. The target action, when it is a base action the supplement does not name. The target has no area yet, so it cannot be ranked by size.
+
+This is a preference, not a constraint: a supplement that cannot go on its preferred base action goes on the next one, so it never makes the calculation infeasible. It does not apply to the target when the target is a supplement.
+
 ---
 
 ## Step-by-step algorithm
@@ -81,6 +91,8 @@ The LP model is constructed in the format required by `javascript-lp-solver`:
 **Objective:** Maximise `availableArea`, which is the sum of all `t` variables.
 
 ### Step 5: Solve and extract result
+
+When a supplement has a choice of base actions, the model is first solved once per preference above (`baseActionPreference.js`), each time maximising the supplement area placed on the preferred base actions and then holding that total as a `min` constraint. The target's area is maximised last.
 
 The model is passed to `solver.Solve()`. If the solution is feasible, the objective value is the maximum available area in square metres. This is converted to hectares (rounded to 4 decimal places) using `sqmToHaRounded`.
 

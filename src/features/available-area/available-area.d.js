@@ -63,6 +63,7 @@
  * @typedef {object} ActionWithArea
  * @property {string} actionCode - The action code
  * @property {number} areaSqm - The action area
+ * @property {string} [baseActionCode] - For a supplement, the base action it sits on
  */
 
 /**

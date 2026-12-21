@@ -156,7 +156,8 @@ async function getActionWithAvailability(displayedAction, context) {
         actionWithAvailability,
         availableLength,
         supplementBaseActions: supplementBaseActions[code],
-        areaCapSqm: availableAreaCapSqm[code]
+        areaCapSqm: availableAreaCapSqm[code],
+        baseCodesBySupplement
       },
       postgresDb,
       logger
@@ -196,7 +197,8 @@ async function runRules(
     actionWithAvailability,
     availableLength,
     supplementBaseActions,
-    areaCapSqm
+    areaCapSqm,
+    baseCodesBySupplement
   },
   postgresDb,
   logger
@@ -209,7 +211,8 @@ async function runRules(
     logger,
     availableLength,
     supplementBaseActions,
-    areaCapSqm
+    areaCapSqm,
+    baseCodesBySupplement
   })
   if (!rulesResult.passed) {
     const unavailableReason = ruleFailedReason(rulesResult)

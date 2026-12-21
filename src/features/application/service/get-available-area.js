@@ -35,7 +35,8 @@ export const otherAreaActionsOnParcel = (action, landAction, actions) => {
       areaSqm:
         (findConfiguredUnit(a.code) ?? HECTARES) === HECTARES
           ? haToSqm(a.quantity)
-          : a.quantity
+          : a.quantity,
+      ...(a.baseActionCode && { baseActionCode: a.baseActionCode })
     }))
 }
 
