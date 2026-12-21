@@ -80,6 +80,7 @@
     "hapi-swagger": "^17.3.2",
     "javascript-lp-solver": "^1.2.0",
     "joi": "^17.13.9",
+    "jose": "^6.3.1",
     "pg": "^8.23.1",
     "pg-copy-streams": "^7.0.0",
     "pino": "^10.4.0",
