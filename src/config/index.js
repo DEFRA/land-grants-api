@@ -233,7 +233,7 @@ const config = convict({
         doc: 'Where to find public keys (belonging to AWS) used to verify JWT tokens. Configured by CDP.',
         format: String,
         env: 'CDP_JWT_JWKS_URI',
-        ...(isProduction ? {} : { default: 'https://www.example.com' })
+        default: 'http://localhost'
       }
     }
   },
