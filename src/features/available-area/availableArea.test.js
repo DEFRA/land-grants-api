@@ -210,45 +210,38 @@ describe('Available area and supplements within their base actions', () => {
       baseActionCode
     })
 
-    // The supplement fits on either base action in both cases, so only their
-    // sizes decide where it goes
+    // The supplement fits on the woodland base action in each case, which
+    // leaves all the grassland for TARGET
     test.each([
-      { largest: 'GRASS_BASE', grassHa: 3, woodHa: 2, expected: 2.6109 }, // 4.6109 - 2
-      { largest: 'WOOD_BASE', grassHa: 2, woodHa: 3, expected: 4.6109 }
+      { name: 'larger', grassHa: 3, woodHa: 2 },
+      { name: 'smaller', grassHa: 2, woodHa: 3 },
+      { name: 'the same size', grassHa: 2, woodHa: 2 }
     ])(
-      'applies the supplement to the base action with the largest area ($largest)',
-      ({ grassHa, woodHa, expected }) => {
+      'puts the supplement on the base action that leaves the most area for the target, when the other is $name',
+      ({ grassHa, woodHa }) => {
         const existing = [...bases(grassHa, woodHa), ha('SUPPLEMENT', 2)]
 
-        expect(calculate('TARGET', existing).availableAreaHectares).toBe(
-          expected
-        )
+        expect(calculate('TARGET', existing).availableAreaHectares).toBe(4.6109)
       }
     )
 
-    test('puts what does not fit on the largest base action on the next largest', () => {
+    test('only puts what does not fit on that base action on the other', () => {
       const existing = [...bases(3, 2), ha('SUPPLEMENT', 4)]
 
-      // 3 ha on the grassland and 1 ha on the woodland: 4.6109 - 3
-      expect(calculate('TARGET', existing).availableAreaHectares).toBe(1.6109)
+      // 2 ha on the woodland and 2 ha on the grassland: 4.6109 - 2
+      expect(calculate('TARGET', existing).availableAreaHectares).toBe(2.6109)
     })
 
-    test('uses either base action when they are the same size', () => {
-      const existing = [...bases(2, 2), ha('SUPPLEMENT', 2)]
+    test('puts the supplement on the base action it names, even when another leaves more area', () => {
+      const existing = [...bases(3, 2), supplementOn('GRASS_BASE', 2)]
 
-      expect(calculate('TARGET', existing).availableAreaHectares).toBe(4.6109)
+      expect(calculate('TARGET', existing).availableAreaHectares).toBe(2.6109) // 4.6109 - 2
     })
 
-    test('applies the supplement to the base action it names, even when it is not the largest', () => {
-      const existing = [...bases(3, 2), supplementOn('WOOD_BASE', 2)]
-
-      expect(calculate('TARGET', existing).availableAreaHectares).toBe(4.6109)
-    })
-
-    test('only puts the area that names a base action on it, and the rest on the largest', () => {
+    test('only puts the area that names a base action on it, and the rest where it leaves the most area', () => {
       const existing = [
         ...bases(3, 2),
-        supplementOn('WOOD_BASE', 1),
+        supplementOn('GRASS_BASE', 1),
         ha('SUPPLEMENT', 1)
       ]
 
@@ -256,27 +249,69 @@ describe('Available area and supplements within their base actions', () => {
       expect(calculate('TARGET', existing).availableAreaHectares).toBe(3.6109)
     })
 
-    test('uses a smaller base action when the supplement is not eligible for the land of the largest', () => {
-      const existing = [...bases(3, 2), ha('SUPPLEMENT', 2)]
+    test('uses another base action when the supplement is not eligible for the land of the one it names', () => {
+      const existing = [...bases(3, 2), supplementOn('GRASS_BASE', 2)]
       const result = calculate('TARGET', existing, landCovers(WOODLAND))
 
       expect(result.feasible).toBe(true)
       expect(result.availableAreaHectares).toBe(4.6109)
     })
 
-    test.each([
-      { on: 'the existing base action', named: undefined, grassSqm: 0 },
-      { on: 'the action worked out', named: 'GRASS_BASE', grassSqm: 20000 }
-    ])(
-      'puts the supplement on $on when it names $named and the action worked out is a base action',
-      ({ named, grassSqm }) => {
-        const { context } = calculate('GRASS_BASE', [
-          ha('WOOD_BASE', 3),
-          supplementOn(named, 2)
-        ])
+    test('puts the supplement on the action worked out when it names it', () => {
+      const { context } = calculate('GRASS_BASE', [
+        ha('WOOD_BASE', 3),
+        supplementOn('GRASS_BASE', 2)
+      ])
 
-        expect(context.solution.x_SUPPLEMENT_0 ?? 0).toBe(grassSqm)
+      expect(context.solution.x_SUPPLEMENT_0).toBe(20000)
+    })
+
+    test('puts the supplement on the smaller base action on SSSI and HEFER land when the target is not eligible there', () => {
+      const incompatible = new Set(['BASE1:BASE2', 'SUPPLEMENT:TARGET'])
+      const designated = [
+        { landCoverClassCode: GRASSLAND, areaSqm: 3 * HECTARE_SQM }
+      ]
+      const designationEligibility = {
+        BASE1: false,
+        BASE2: true,
+        SUPPLEMENT: true,
+        TARGET: false
       }
-    )
+
+      const { feasible, availableAreaHectares, context } =
+        findMaximumAvailableArea(
+          'TARGET',
+          [ha('BASE1', 5), ha('BASE2', 3), ha('SUPPLEMENT', 3)],
+          (code1, code2) => !incompatible.has([code1, code2].sort().join(':')),
+          {
+            landCoverCodesForAppliedForAction: landCovers(GRASSLAND),
+            landCoversForParcel: [
+              { landCoverClassCode: GRASSLAND, areaSqm: 8 * HECTARE_SQM }
+            ],
+            landCoversForExistingActions: {
+              BASE1: landCovers(GRASSLAND),
+              BASE2: landCovers(GRASSLAND),
+              SUPPLEMENT: landCovers(GRASSLAND)
+            },
+            landCoverToString: (code) => code,
+            sssiOverlap: designated,
+            hfOverlap: designated,
+            sssiAndHfOverlap: designated,
+            sssiActionEligibility: designationEligibility,
+            hfActionEligibility: designationEligibility,
+            baseCodesBySupplement: new Map([
+              ['SUPPLEMENT', new Set(['BASE1', 'BASE2'])]
+            ])
+          }
+        )
+
+      expect(feasible).toBe(true)
+      // On BASE1, the largest, the supplement would leave 2 ha: 5 - 3
+      expect(availableAreaHectares).toBe(5)
+      const designatedIdx = context.designationZones.indexOf('sssi_and_hf')
+      expect(context.solution[`x_SUPPLEMENT_${designatedIdx}`]).toBe(
+        3 * HECTARE_SQM
+      )
+    })
   })
 })

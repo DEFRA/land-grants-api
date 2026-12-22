@@ -31,13 +31,14 @@ Four types of constraint ensure the solution is physically valid:
 
 ### Which base action a supplement goes on
 
-When an existing supplement could sit on more than one base action on the parcel, the LP does not choose freely between them. In order, it goes on:
+When an existing supplement could sit on more than one base action on the parcel, it goes on:
 
 1. The base action its `baseActionCode` names, for the area that names it.
-2. The largest base action, then the next largest for what does not fit. Base actions of the same size are treated alike, so the LP can use either.
-3. The target action, when it is a base action the supplement does not name. The target has no area yet, so it cannot be ranked by size.
+2. Otherwise, whichever base action leaves the most area for the target. The size of the base actions does not matter.
 
-This is a preference, not a constraint: a supplement that cannot go on its preferred base action goes on the next one, so it never makes the calculation infeasible. It does not apply to the target when the target is a supplement.
+Going on the base action named is a preference, not a constraint: a supplement that cannot go there goes on another base action, so it never makes the calculation infeasible.
+
+For example, a parcel has 3 ha of base action A on grassland and 2 ha of base action B on woodland, with a 2 ha supplement that can sit on either. If the target can only use grassland and cannot share it with the supplement, the supplement goes on B, even though A is larger.
 
 ---
 
@@ -92,7 +93,7 @@ The LP model is constructed in the format required by `javascript-lp-solver`:
 
 ### Step 5: Solve and extract result
 
-When a supplement has a choice of base actions, the model is first solved once per preference above (`baseActionPreference.js`), each time maximising the supplement area placed on the preferred base actions and then holding that total as a `min` constraint. The target's area is maximised last.
+When a supplement has a choice of base actions and names one, the model is first solved to maximise the supplement area on the base actions named (`baseActionPreference.js`). That total is then held as a `min` constraint while the target's area is maximised.
 
 The model is passed to `solver.Solve()`. If the solution is feasible, the objective value is the maximum available area in square metres. This is converted to hectares (rounded to 4 decimal places) using `sqmToHaRounded`.
 

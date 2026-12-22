@@ -8,7 +8,8 @@ import _solver from 'javascript-lp-solver'
 import { sqmToHaRounded } from '~/src/features/common/helpers/measurement.js'
 import { mergeLandCoverCodes } from '~/src/features/land-cover-codes/services/merge-land-cover-codes.js'
 import {
-  addBaseActionPreferences,
+  ON_NAMED_BASES,
+  addNamedBasePreference,
   namedBaseAreas
 } from './baseActionPreference.js'
 
@@ -211,7 +212,7 @@ export function findMaximumAvailableArea(
     cliques,
     baseCodesOf
   )
-  const stages = addBaseActionPreferences(model, {
+  const hasNamedBase = addNamedBasePreference(model, {
     target: { label: targetLabel, code: applyingForAction },
     existingActions,
     namedAreas,
@@ -219,7 +220,7 @@ export function findMaximumAvailableArea(
     baseCodesOf
   })
 
-  const result = solveInStages(model, stages)
+  const result = solveModel(model, hasNamedBase)
 
   const context = {
     solution: result.feasible ? result : null,
@@ -262,27 +263,34 @@ export function findMaximumAvailableArea(
 }
 
 /**
- * Maximises each stage in turn, holding on to what the earlier ones reached,
- * and then the model's own objective.
+ * Solves the model, first maximising the supplement area on the base actions
+ * named, when there is any, and holding on to it.
  * @param {any} model - The LP model
- * @param {string[]} stages - The attributes to maximise first, in order
+ * @param {boolean} hasNamedBase - Whether any supplement names one of its base actions
  * @returns {import('javascript-lp-solver').SolveResult}
  */
-function solveInStages(model, stages) {
-  const constraints = { ...model.constraints }
-  const solve = (/** @type {string} */ optimize) =>
+function solveModel(model, hasNamedBase) {
+  const solve = (/** @type {object} */ lpModel) =>
     /** @type {import('javascript-lp-solver').SolveResult} */ (
-      solver.Solve({ ...model, optimize, constraints })
+      solver.Solve(lpModel)
     )
-
-  for (const stage of stages) {
-    const { feasible, result } = solve(stage)
-    // No stage can make the model infeasible, so the actions do not fit
-    if (!feasible) break
-    constraints[stage] = { min: result ?? 0 }
+  if (!hasNamedBase) {
+    return solve(model)
   }
 
-  return solve(model.optimize)
+  const named = solve({ ...model, optimize: ON_NAMED_BASES })
+  // The preference cannot make the model infeasible, so the actions do not fit
+  if (!named.feasible) {
+    return named
+  }
+
+  return solve({
+    ...model,
+    constraints: {
+      ...model.constraints,
+      [ON_NAMED_BASES]: { min: named.result ?? 0 }
+    }
+  })
 }
 
 /**
