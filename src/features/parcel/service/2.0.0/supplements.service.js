@@ -215,6 +215,7 @@ export async function getSupplementsWithAvailability({
     {
       displayedActions: supplementActions,
       unitByActionCode,
+      baseCodesBySupplement,
       ...sharesOfBaseAction({
         supplementActions,
         baseActionCode,

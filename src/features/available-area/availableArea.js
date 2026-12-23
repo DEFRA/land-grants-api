@@ -7,11 +7,19 @@
 import _solver from 'javascript-lp-solver'
 import { sqmToHaRounded } from '~/src/features/common/helpers/measurement.js'
 import { mergeLandCoverCodes } from '~/src/features/land-cover-codes/services/merge-land-cover-codes.js'
+import {
+  ON_NAMED_BASES,
+  addNamedBasePreference,
+  namedBaseAreas
+} from './baseActionPreference.js'
 
 /** @type {import('javascript-lp-solver').SolverAPI} */
 const solver = /** @type {any} */ (_solver)
 
 export const TARGET_SUFFIX = '__target'
+
+/** @type {Set<string>} */
+const NO_CODES = new Set()
 
 /**
  * Finds the maximum available area for a new action on a parcel using
@@ -36,8 +44,12 @@ export function findMaximumAvailableArea(
     hfOverlap,
     sssiAndHfOverlap,
     sssiActionEligibility,
-    hfActionEligibility
+    hfActionEligibility,
+    baseCodesBySupplement = new Map(),
+    actionCodesOnParcel = NO_CODES
   } = dataRequirements
+
+  const namedAreas = namedBaseAreas(existingActions)
 
   // Consolidate duplicate action codes by summing their areas
   existingActions = consolidateActions(existingActions)
@@ -187,18 +199,30 @@ export function findMaximumAvailableArea(
     wrappedCompatibilityCheck
   )
 
+  const baseCodesOf = (/** @type {string} */ label) =>
+    baseCodesBySupplement.get(
+      label === targetLabel ? applyingForAction : label
+    ) ?? NO_CODES
+
   // Build and solve the LP model
   const model = buildLpModel(
     targetLabel,
     existingActions,
     effectiveLandCovers,
     eligibility,
-    cliques
+    cliques,
+    baseCodesOf,
+    actionCodesOnParcel
   )
+  const hasNamedBase = addNamedBasePreference(model, {
+    target: { label: targetLabel, code: applyingForAction },
+    existingActions,
+    namedAreas,
+    eligibility,
+    baseCodesOf
+  })
 
-  const result = /** @type {import('javascript-lp-solver').SolveResult} */ (
-    solver.Solve(model)
-  )
+  const result = solveModel(model, hasNamedBase)
 
   const context = {
     solution: result.feasible ? result : null,
@@ -238,6 +262,37 @@ export function findMaximumAvailableArea(
     totalValidLandCoverSqm,
     context
   }
+}
+
+/**
+ * Solves the model, first maximising the supplement area on the base actions
+ * named, when there is any, and holding on to it.
+ * @param {any} model - The LP model
+ * @param {boolean} hasNamedBase - Whether any supplement names one of its base actions
+ * @returns {import('javascript-lp-solver').SolveResult}
+ */
+function solveModel(model, hasNamedBase) {
+  const solve = (/** @type {object} */ lpModel) =>
+    /** @type {import('javascript-lp-solver').SolveResult} */ (
+      solver.Solve(lpModel)
+    )
+  if (!hasNamedBase) {
+    return solve(model)
+  }
+
+  const named = solve({ ...model, optimize: ON_NAMED_BASES })
+  // The preference cannot make the model infeasible, so the actions do not fit
+  if (!named.feasible) {
+    return named
+  }
+
+  return solve({
+    ...model,
+    constraints: {
+      ...model.constraints,
+      [ON_NAMED_BASES]: { min: named.result ?? 0 }
+    }
+  })
 }
 
 /**
@@ -626,20 +681,90 @@ function buildCliqueCapacityConstraints(
 }
 
 /**
+ * Builds the constraints that keep each supplement within its base actions:
+ * on each land cover, a supplement can have no more area than the base
+ * actions on the parcel that it can sit on have there, the target action
+ * among them. This applies to the target action and the existing actions
+ * alike.
+ *
+ * An existing supplement none of whose base actions are on the parcel has
+ * nowhere to go, so the existing actions do not fit. One whose base action is
+ * on the parcel but not measured by area is left as any other action, as is
+ * the target action when it has no base action.
+ * @param {string} targetAction - The target action's label
+ * @param {ActionWithArea[]} existingActions
+ * @param {Map<string, number[]>} eligibility
+ * @param {(label: string) => Set<string>} baseCodesOf - The base actions of a supplement, by its label; none for an action that is not one
+ * @param {Set<string>} actionCodesOnParcel - Every existing action, whatever its unit
+ * @param {{[key: string]: object}} variables - mutated to add constraint coefficients
+ * @returns {{[key: string]: {max: number}}}
+ */
+function buildWithinBaseActionConstraints(
+  targetAction,
+  existingActions,
+  eligibility,
+  baseCodesOf,
+  actionCodesOnParcel,
+  variables
+) {
+  /** @type {{[key: string]: {max: number}}} */
+  const constraints = {}
+
+  const getVarName = (code, lcIdx) =>
+    code === targetAction ? `t_${lcIdx}` : `x_${code}_${lcIdx}`
+
+  const labels = [targetAction, ...existingActions.map((a) => a.actionCode)]
+  const targetCode = targetAction.slice(0, -TARGET_SUFFIX.length)
+
+  for (const label of labels) {
+    const baseCodes = baseCodesOf(label)
+    const basesOnParcel = labels.filter(
+      (other) =>
+        other !== label &&
+        baseCodes.has(other === targetAction ? targetCode : other)
+    )
+    const mustHaveBase =
+      label !== targetAction &&
+      baseCodes.size > 0 &&
+      baseCodes.isDisjointFrom(actionCodesOnParcel)
+    if (basesOnParcel.length === 0 && !mustHaveBase) continue
+
+    for (const lcIdx of eligibility.get(label) ?? []) {
+      const constraintKey = `within_base_${label}_lc_${lcIdx}`
+      constraints[constraintKey] = { max: 0 }
+
+      variables[getVarName(label, lcIdx)][constraintKey] = 1
+      const baseVars = basesOnParcel
+        .map((base) => variables[getVarName(base, lcIdx)])
+        .filter(Boolean)
+      for (const baseVar of baseVars) {
+        baseVar[constraintKey] = -1
+      }
+    }
+  }
+
+  return constraints
+}
+
+/**
  * Builds the LP model for javascript-lp-solver.
  * @param {string} targetAction
  * @param {ActionWithArea[]} existingActions
  * @param {LandCover[]} landCoversForParcel
  * @param {Map<string, number[]>} eligibility
  * @param {string[][]} cliques
- * @returns {object} LP model
+ * @param {(label: string) => Set<string>} baseCodesOf - The base actions of a supplement, by its label
+ * @param {Set<string>} actionCodesOnParcel - Every existing action, whatever its unit
+ * @returns {{optimize: string, opType: string, constraints: object, variables: {[key: string]: object}}} LP model
  */
 function buildLpModel(
   targetAction,
   existingActions,
   landCoversForParcel,
   eligibility,
-  cliques
+  cliques,
+  baseCodesOf,
+  actionCodesOnParcel
 ) {
   const variables = {
     ...buildExistingActionVariables(existingActions, eligibility),
@@ -653,6 +778,14 @@ function buildLpModel(
       landCoversForParcel,
       eligibility,
       cliques,
+      variables
+    ),
+    ...buildWithinBaseActionConstraints(
+      targetAction,
+      existingActions,
+      eligibility,
+      baseCodesOf,
+      actionCodesOnParcel,
       variables
     )
   }

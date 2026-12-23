@@ -536,7 +536,10 @@ describe('Parcel Service 2.0.0', () => {
         'UPL1',
         [{ actionCode: 'UPL1', areaSqm: 100 }],
         mockCompatibilityCheckFn,
-        { landCoverToString: 'grass' }
+        {
+          landCoverToString: 'grass',
+          actionCodesOnParcel: new Set(['WBD1', 'UPL1'])
+        }
       )
     })
 
@@ -1272,6 +1275,24 @@ describe('Parcel Service 2.0.0', () => {
         )
         expect(contextFor('HEF1').supplementBaseActions).toBeUndefined()
         expect(contextFor('HEF1').areaCapSqm).toBeUndefined()
+      })
+
+      test('should hand the rules the base actions the available area was worked out with', async () => {
+        const baseCodesBySupplement = new Map([['SPM5', new Set(['AGF1'])]])
+        reportAvailability(true)
+
+        await getActionsForParcel(
+          mockParcel,
+          mockPayload,
+          false,
+          { ...prepared(mockEnabledActionsForParcel), baseCodesBySupplement },
+          mockCompatibilityCheckFn,
+          mockRequest,
+          []
+        )
+
+        const [, , context] = runParcelRules.mock.calls[0]
+        expect(context.baseCodesBySupplement).toBe(baseCodesBySupplement)
       })
 
       test('should mark the action unavailable, reporting the failed rules as the reason', async () => {

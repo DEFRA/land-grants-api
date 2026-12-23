@@ -43,7 +43,7 @@ export const createValidationLookups = async (logger, db) => {
  * @param {Logger} logger
  * @param {Pool} db
  * @param {string[]} supportedActionCodes - The action codes we currently support (all enabled actions, including supplemental only)
- * @returns {Promise<{ compatibilityCheckFn: (action1: string, action2: string) => boolean, actionCodesWithSupplements: Set<string> }>}
+ * @returns {Promise<{ compatibilityCheckFn: (action1: string, action2: string) => boolean, actionCodesWithSupplements: Set<string>, baseCodesBySupplement: Map<string, Set<string>> }>}
  */
 export const createCompatibilityLookups = async (
   logger,
@@ -56,7 +56,8 @@ export const createCompatibilityLookups = async (
     actionCodesWithSupplements: getActionCodesWithSupplements(
       compatibilityMatrices,
       supportedActionCodes
-    )
+    ),
+    baseCodesBySupplement: getBaseCodesBySupplement(compatibilityMatrices)
   }
 }
 

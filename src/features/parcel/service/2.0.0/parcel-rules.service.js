@@ -22,6 +22,7 @@ import {
  * @param {AvailableLength} [context.availableLength] - The boundary still claimable, for a linear action
  * @param {SupplementBaseActions} [context.supplementBaseActions] - For a supplement on /parcels/supplements, its base action and that action's area
  * @param {number} [context.areaCapSqm] - For a supplement on /parcels/supplements, what its base action leaves it, in square metres
+ * @param {Map<string, Set<string>>} [context.baseCodesBySupplement] - The base actions of each supplement, so the rules see the available area the parcel is reported with
  * @returns {Promise<RulesResult>} The rule results
  */
 export async function runParcelRules(action, actions, context) {
@@ -33,7 +34,8 @@ export async function runParcelRules(action, actions, context) {
     logger,
     availableLength,
     supplementBaseActions,
-    areaCapSqm
+    areaCapSqm,
+    baseCodesBySupplement
   } = context
 
   const quantityFreeRules = excludeRulesRequiring(
@@ -76,7 +78,8 @@ export async function runParcelRules(action, actions, context) {
       logger,
       availableLength,
       supplementBaseActions,
-      areaCapSqm
+      areaCapSqm,
+      baseCodesBySupplement
     }
   )
 

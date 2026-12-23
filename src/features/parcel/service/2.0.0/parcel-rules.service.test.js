@@ -114,6 +114,19 @@ describe('runParcelRules', () => {
     })
   })
 
+  test('should give the data providers the base actions of each supplement', async () => {
+    const baseCodesBySupplement = new Map([['SPM5', new Set(['AGF1'])]])
+
+    await runParcelRules(action, existingActions, {
+      ...context,
+      baseCodesBySupplement
+    })
+
+    const [, , requirementContext] = resolveApplicationData.mock.calls[0]
+
+    expect(requirementContext.baseCodesBySupplement).toBe(baseCodesBySupplement)
+  })
+
   test('should execute the rules against the resolved application, tagged with the parcel and action', async () => {
     await runParcelRules(action, existingActions, context)
 

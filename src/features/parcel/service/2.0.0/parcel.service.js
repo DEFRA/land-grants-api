@@ -123,7 +123,8 @@ async function getActionWithAvailability(displayedAction, context) {
     actionCodesWithSupplements = new Set(),
     availableAreaCapSqm = {},
     areaCapExplanations = {},
-    supplementBaseActions = {}
+    supplementBaseActions = {},
+    baseCodesBySupplement
   } = preparedActions
   const { code } = displayedAction
 
@@ -138,7 +139,9 @@ async function getActionWithAvailability(displayedAction, context) {
       logger,
       parcelDataCache,
       areaCapSqm: availableAreaCapSqm[code],
-      areaCapExplanation: areaCapExplanations[code]
+      areaCapExplanation: areaCapExplanations[code],
+      baseCodesBySupplement,
+      actionCodesOnParcel: new Set(actions.map((a) => a.actionCode))
     })
 
   actionWithAvailability.hasSupplements = actionCodesWithSupplements.has(code)
@@ -154,7 +157,8 @@ async function getActionWithAvailability(displayedAction, context) {
         actionWithAvailability,
         availableLength,
         supplementBaseActions: supplementBaseActions[code],
-        areaCapSqm: availableAreaCapSqm[code]
+        areaCapSqm: availableAreaCapSqm[code],
+        baseCodesBySupplement
       },
       postgresDb,
       logger
@@ -194,7 +198,8 @@ async function runRules(
     actionWithAvailability,
     availableLength,
     supplementBaseActions,
-    areaCapSqm
+    areaCapSqm,
+    baseCodesBySupplement
   },
   postgresDb,
   logger
@@ -207,7 +212,8 @@ async function runRules(
     logger,
     availableLength,
     supplementBaseActions,
-    areaCapSqm
+    areaCapSqm,
+    baseCodesBySupplement
   })
   if (!rulesResult.passed) {
     const unavailableReason = ruleFailedReason(rulesResult)

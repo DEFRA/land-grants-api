@@ -206,15 +206,15 @@ export const requirementProviders = {
         logger
       }
     ) => {
-      const availableArea = await getAvailableArea(
-        action,
+      const availableArea = await getAvailableArea(action, {
         actions,
         agreements,
         compatibilityCheckFn,
         landAction,
         db,
-        logger
-      )
+        logger,
+        baseCodesBySupplement
+      })
 
       // /parcels/supplements has already worked out the supplement's base
       // action and what it leaves the supplement, so hold it to that

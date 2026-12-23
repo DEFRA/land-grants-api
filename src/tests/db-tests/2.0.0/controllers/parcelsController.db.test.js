@@ -37,12 +37,12 @@ describe('Parcels Controller 2.0.0', () => {
     mockGetEnabledActions.mockResolvedValue(actions)
   })
 
-  const requestParcels = async (parcelIds, fields) => {
+  const requestParcels = async (parcelIds, fields, plannedActions = []) => {
     const { h, getResponse } = createResponseCapture()
 
     await ParcelsControllerV2.handler(
       {
-        payload: { parcelIds, fields, plannedActions: [] },
+        payload: { parcelIds, fields, plannedActions },
         headers: { 'x-forwarded-authorization': 'dummy' },
         logger,
         server: { postgresDb: connection }
@@ -226,6 +226,41 @@ describe('Parcels Controller 2.0.0', () => {
 
     test('should not flag an action whose supplements are only listed for an older year', async () => {
       expect((await hasSupplementsByCode()).CMOR1).toBe(false)
+    })
+
+    const unavailableCodeByAction = async (...plannedCodes) => {
+      const { data, statusCode } = await requestParcels(
+        ['SD5649-9215'],
+        ['actions'],
+        plannedCodes.map((actionCode) => ({
+          actionCode,
+          quantity: 0.01,
+          unit: 'ha'
+        }))
+      )
+
+      expect(statusCode).toBe(200)
+      return Object.fromEntries(
+        data.parcels[0].actions.map((action) => [
+          action.code,
+          action.unavailableReason?.code
+        ])
+      )
+    }
+
+    test('should report that existing actions do not fit when a planned supplement has no base action', async () => {
+      const codes = await unavailableCodeByAction('UPL3')
+
+      expect(codes.CMOR1).toBe('existing-actions-do-not-fit')
+      expect(codes.UPL2).toBe('existing-actions-do-not-fit')
+      // Adding UPL1 would give UPL3 its base action
+      expect(codes.UPL1).not.toBe('existing-actions-do-not-fit')
+    })
+
+    test('should fit a planned supplement that has its base action', async () => {
+      const codes = await unavailableCodeByAction('UPL1', 'UPL3')
+
+      expect(Object.values(codes)).not.toContain('existing-actions-do-not-fit')
     })
   })
 

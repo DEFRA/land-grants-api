@@ -15,13 +15,14 @@ function sizeTransformer(area, unit) {
 /**
  * Transform existing and planned actions to actions with their area in square metres.
  * Callers pass only the actions competing for the parcel's land.
- * @param {{actionCode: string, quantity: number, unit: string}[] | null} actions - The existing and planned actions to transform
+ * @param {{actionCode: string, quantity: number, unit: string, baseActionCode?: string}[] | null} actions - The existing and planned actions to transform
  * @returns {ActionRequest[]} The transformed actions
  */
 function areaActionsTransformer(actions) {
   return (actions ?? []).map((a) => ({
     actionCode: a.actionCode,
-    areaSqm: a.unit === HECTARES ? haToSqm(a.quantity) : a.quantity
+    areaSqm: a.unit === HECTARES ? haToSqm(a.quantity) : a.quantity,
+    ...(a.baseActionCode && { baseActionCode: a.baseActionCode })
   }))
 }
 

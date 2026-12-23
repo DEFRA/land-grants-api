@@ -27,8 +27,12 @@ It does not list actions configured as supplemental only (`isSupplementalOnly`
 in the action config). They are offered under their base action rather than on
 their own, so an availability figure for the whole parcel would mislead. They
 still compete for land when they are among the `plannedActions`. A supplement
-not configured as supplemental only can also be taken on its own, so
-`/parcels` lists it as usual.
+not configured as supplemental only is listed as usual.
+
+An existing or planned supplement needs one of its base actions on the parcel.
+Without one, the area actions are unavailable with
+`existing-actions-do-not-fit`, except its base actions: adding one of those
+gives the supplement its base.
 
 Once the applicant has picked such a base action, grants-ui calls
 `POST /api/v2/parcels/supplements` with the `sbi`, the parcel, the code of the

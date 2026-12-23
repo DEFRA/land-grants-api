@@ -35,29 +35,35 @@ export const otherAreaActionsOnParcel = (action, landAction, actions) => {
       areaSqm:
         (findConfiguredUnit(a.code) ?? HECTARES) === HECTARES
           ? haToSqm(a.quantity)
-          : a.quantity
+          : a.quantity,
+      ...(a.baseActionCode && { baseActionCode: a.baseActionCode })
     }))
 }
 
 /**
  * Find the available area for a land action, only for land-area-based (hectare or sqm) actions
  * @param {Pick<ActionRequest, 'code'>} action - The action
- * @param {Action[]} actions - All enabled actions
- * @param {AgreementAction[]} agreements - The agreements
- * @param {CompatibilityCheckFn} compatibilityCheckFn - Compatibility check function
- * @param {Omit<LandAction, 'sbi'>} landAction - The land action
- * @param {object} db - The database
- * @param {object} logger - The logger
+ * @param {object} context
+ * @param {Action[]} context.actions - All enabled actions
+ * @param {AgreementAction[]} context.agreements - The agreements
+ * @param {CompatibilityCheckFn} context.compatibilityCheckFn - Compatibility check function
+ * @param {Omit<LandAction, 'sbi'>} context.landAction - The land action
+ * @param {object} context.db - The database
+ * @param {object} context.logger - The logger
+ * @param {Map<string, Set<string>>} [context.baseCodesBySupplement] - The base actions of each supplement, to keep each supplement within its base actions' land
  * @returns {Promise<object>} The validation result
  */
 export async function getAvailableArea(
   action,
-  actions,
-  agreements,
-  compatibilityCheckFn,
-  landAction,
-  db,
-  logger
+  {
+    actions,
+    agreements,
+    compatibilityCheckFn,
+    landAction,
+    db,
+    logger,
+    baseCodesBySupplement
+  }
 ) {
   // Other actions requested for this same parcel in this submission also
   // compete for the parcel's area, alongside persisted agreements - both
@@ -70,6 +76,12 @@ export async function getAvailableArea(
     ...areaActionsTransformer(areaAgreements),
     ...siblingActions
   ]
+
+  // Its base action may not be measured by area, so look among every action
+  const actionCodesOnParcel = new Set([
+    ...agreements.map((a) => a.actionCode),
+    ...landAction.actions.filter((a) => a !== action).map((a) => a.code)
+  ])
 
   const aacDataRequirements = await getAvailableAreaDataRequirements(
     action.code,
@@ -84,7 +96,7 @@ export async function getAvailableArea(
     action.code,
     existingActions,
     compatibilityCheckFn,
-    aacDataRequirements
+    { ...aacDataRequirements, baseCodesBySupplement, actionCodesOnParcel }
   )
 
   return {
