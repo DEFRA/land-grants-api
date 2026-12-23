@@ -536,7 +536,10 @@ describe('Parcel Service 2.0.0', () => {
         'UPL1',
         [{ actionCode: 'UPL1', areaSqm: 100 }],
         mockCompatibilityCheckFn,
-        { landCoverToString: 'grass' }
+        {
+          landCoverToString: 'grass',
+          actionCodesOnParcel: new Set(['WBD1', 'UPL1'])
+        }
       )
     })
 

@@ -140,7 +140,8 @@ async function getActionWithAvailability(displayedAction, context) {
       parcelDataCache,
       areaCapSqm: availableAreaCapSqm[code],
       areaCapExplanation: areaCapExplanations[code],
-      baseCodesBySupplement
+      baseCodesBySupplement,
+      actionCodesOnParcel: new Set(actions.map((a) => a.actionCode))
     })
 
   actionWithAvailability.hasSupplements = actionCodesWithSupplements.has(code)

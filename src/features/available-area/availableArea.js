@@ -19,7 +19,7 @@ const solver = /** @type {any} */ (_solver)
 export const TARGET_SUFFIX = '__target'
 
 /** @type {Set<string>} */
-const NO_BASE_CODES = new Set()
+const NO_CODES = new Set()
 
 /**
  * Finds the maximum available area for a new action on a parcel using
@@ -45,7 +45,8 @@ export function findMaximumAvailableArea(
     sssiAndHfOverlap,
     sssiActionEligibility,
     hfActionEligibility,
-    baseCodesBySupplement = new Map()
+    baseCodesBySupplement = new Map(),
+    actionCodesOnParcel = NO_CODES
   } = dataRequirements
 
   const namedAreas = namedBaseAreas(existingActions)
@@ -201,7 +202,7 @@ export function findMaximumAvailableArea(
   const baseCodesOf = (/** @type {string} */ label) =>
     baseCodesBySupplement.get(
       label === targetLabel ? applyingForAction : label
-    ) ?? NO_BASE_CODES
+    ) ?? NO_CODES
 
   // Build and solve the LP model
   const model = buildLpModel(
@@ -210,7 +211,8 @@ export function findMaximumAvailableArea(
     effectiveLandCovers,
     eligibility,
     cliques,
-    baseCodesOf
+    baseCodesOf,
+    actionCodesOnParcel
   )
   const hasNamedBase = addNamedBasePreference(model, {
     target: { label: targetLabel, code: applyingForAction },
@@ -683,12 +685,17 @@ function buildCliqueCapacityConstraints(
  * on each land cover, a supplement can have no more area than the base
  * actions on the parcel that it can sit on have there, the target action
  * among them. This applies to the target action and the existing actions
- * alike. A supplement none of whose base actions are on the parcel is left
- * as any other action.
+ * alike.
+ *
+ * An existing supplement none of whose base actions are on the parcel has
+ * nowhere to go, so the existing actions do not fit. One whose base action is
+ * on the parcel but not measured by area is left as any other action, as is
+ * the target action when it has no base action.
  * @param {string} targetAction - The target action's label
  * @param {ActionWithArea[]} existingActions
  * @param {Map<string, number[]>} eligibility
  * @param {(label: string) => Set<string>} baseCodesOf - The base actions of a supplement, by its label; none for an action that is not one
+ * @param {Set<string>} actionCodesOnParcel - Every existing action, whatever its unit
  * @param {{[key: string]: object}} variables - mutated to add constraint coefficients
  * @returns {{[key: string]: {max: number}}}
  */
@@ -697,6 +704,7 @@ function buildWithinBaseActionConstraints(
   existingActions,
   eligibility,
   baseCodesOf,
+  actionCodesOnParcel,
   variables
 ) {
   /** @type {{[key: string]: {max: number}}} */
@@ -715,7 +723,11 @@ function buildWithinBaseActionConstraints(
         other !== label &&
         baseCodes.has(other === targetAction ? targetCode : other)
     )
-    if (basesOnParcel.length === 0) continue
+    const mustHaveBase =
+      label !== targetAction &&
+      baseCodes.size > 0 &&
+      baseCodes.isDisjointFrom(actionCodesOnParcel)
+    if (basesOnParcel.length === 0 && !mustHaveBase) continue
 
     for (const lcIdx of eligibility.get(label) ?? []) {
       const constraintKey = `within_base_${label}_lc_${lcIdx}`
@@ -742,6 +754,7 @@ function buildWithinBaseActionConstraints(
  * @param {Map<string, number[]>} eligibility
  * @param {string[][]} cliques
  * @param {(label: string) => Set<string>} baseCodesOf - The base actions of a supplement, by its label
+ * @param {Set<string>} actionCodesOnParcel - Every existing action, whatever its unit
  * @returns {{optimize: string, opType: string, constraints: object, variables: {[key: string]: object}}} LP model
  */
 function buildLpModel(
@@ -750,7 +763,8 @@ function buildLpModel(
   landCoversForParcel,
   eligibility,
   cliques,
-  baseCodesOf
+  baseCodesOf,
+  actionCodesOnParcel
 ) {
   const variables = {
     ...buildExistingActionVariables(existingActions, eligibility),
@@ -771,6 +785,7 @@ function buildLpModel(
       existingActions,
       eligibility,
       baseCodesOf,
+      actionCodesOnParcel,
       variables
     )
   }

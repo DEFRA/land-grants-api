@@ -27,7 +27,7 @@ Four types of constraint ensure the solution is physically valid:
 1. **Demand** -- each existing action's total area must be fully allocated across the land covers it is eligible for.
 2. **Eligibility** -- an action can only be placed on a land cover it is eligible for (handled implicitly by only creating variables for valid action/land-cover pairs).
 3. **Capacity** -- on any single land cover, the total area used by mutually incompatible actions (including the target) cannot exceed the land cover's area. Compatible actions can share ("stack on") the same physical space, so they do not compete for capacity.
-4. **Within base** -- on any single land cover, a supplement cannot have more area than its base actions on the parcel have there, so a supplement only sits on its base actions' land. This applies to the target and to the existing actions, and the target counts as a base action for an existing supplement. A supplement none of whose base actions are on the parcel is left as any other action.
+4. **Within base** -- on any single land cover, a supplement cannot have more area than its base actions on the parcel have there, so a supplement only sits on its base actions' land. This applies to the target and to the existing actions, and the target counts as a base action for an existing supplement. An existing or planned supplement none of whose base actions are on the parcel, or the target, has no land to sit on, so the calculation is infeasible and the action is reported with `existing-actions-do-not-fit`. A supplement whose base action is on the parcel but not measured by area (hedgerows in metres, for example) is left as any other action, and so is the target when it has no base action.
 
 ### Which base action a supplement goes on
 
@@ -87,7 +87,7 @@ The LP model is constructed in the format required by `javascript-lp-solver`:
 
 - One **demand** constraint per existing action (type: `equal`). The sum of that action's variables across all land covers must equal its area.
 - One **capacity** constraint per clique per land cover (type: `max`). For each maximal clique and each land cover, the sum of allocations for clique members eligible for that land cover must not exceed the land cover's area. If the target action is a member of the clique (i.e. it is incompatible with the other members), its `t` variable is included in the sum.
-- One **within base** constraint per supplement per land cover it is eligible for (type: `max` 0), when any of its base actions are on the parcel: the supplement's variable minus the sum of its base actions' variables on that land cover. The base actions of each supplement come from the `SUPBAS` rows, passed in as `baseCodesBySupplement`.
+- One **within base** constraint per supplement per land cover it is eligible for (type: `max` 0), when any of its base actions are on the parcel, or it is an existing supplement with none: the supplement's variable minus the sum of its base actions' variables on that land cover. The base actions of each supplement come from the `SUPBAS` rows, passed in as `baseCodesBySupplement`.
 
 **Objective:** Maximise `availableArea`, which is the sum of all `t` variables.
 
@@ -97,7 +97,7 @@ When a supplement has a choice of base actions and names one, the model is first
 
 The model is passed to `solver.Solve()`. If the solution is feasible, the objective value is the maximum available area in square metres. This is converted to hectares (rounded to 4 decimal places) using `sqmToHaRounded`.
 
-If infeasible (e.g. an existing action's area exceeds the total area of its eligible land covers, or an existing action has no eligible land covers), the result carries `feasible: false` with full context so that explanations can report why the calculation failed.
+If infeasible (e.g. an existing action's area exceeds the total area of its eligible land covers, an existing action has no eligible land covers, or an existing supplement has no base action), the result carries `feasible: false` with full context so that explanations can report why the calculation failed.
 
 ---
 

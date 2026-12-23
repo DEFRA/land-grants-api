@@ -57,6 +57,7 @@
  * @property {{[actionCode: string]: boolean}} [sssiActionEligibility] - Whether each action is eligible for SSSI land
  * @property {{[actionCode: string]: boolean}} [hfActionEligibility] - Whether each action is eligible for HF land
  * @property {Map<string, Set<string>>} [baseCodesBySupplement] - The base actions of each supplement, to keep each supplement within its base actions' land
+ * @property {Set<string>} [actionCodesOnParcel] - Every existing action on the parcel, whatever its unit, so a supplement whose base action is not measured by area is not taken to have none
  */
 
 /**

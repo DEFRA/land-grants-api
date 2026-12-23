@@ -185,6 +185,7 @@ function buildActionWithAvailableLength(
  * @param {number} [context.areaCapSqm] - The most an area action can have, in square metres, whatever the parcel leaves it
  * @param {AreaCapExplanation} [context.areaCapExplanation] - The explanation section for the cap
  * @param {Map<string, Set<string>>} [context.baseCodesBySupplement] - The base actions of each supplement, to keep each supplement within its base actions' land
+ * @param {Set<string>} [context.actionCodesOnParcel] - Every existing and planned action on the parcel, whatever its unit
  * @returns {Promise<ActionWithAvailability>} The transformed action, and its available length when linear
  */
 export async function buildActionWithAvailability(
@@ -203,7 +204,8 @@ export async function buildActionWithAvailability(
     parcelDataCache,
     areaCapSqm,
     areaCapExplanation,
-    baseCodesBySupplement
+    baseCodesBySupplement,
+    actionCodesOnParcel
   } = context
   const unit = action.applicationUnitOfMeasurement
 
@@ -222,7 +224,11 @@ export async function buildActionWithAvailability(
     return buildActionWithAvailableArea(
       action,
       competingActions.area,
-      { ...availableAreaDataRequirements, baseCodesBySupplement },
+      {
+        ...availableAreaDataRequirements,
+        baseCodesBySupplement,
+        actionCodesOnParcel
+      },
       {
         showActionResults,
         compatibilityCheckFn,

@@ -230,7 +230,19 @@ describe('getAvailableArea', () => {
       'CMOR1',
       [{ actionCode: 'CSAM1', areaSqm: 3000 }],
       compatibilityCheckFn,
-      aacDataRequirements
+      { ...aacDataRequirements, actionCodesOnParcel: new Set(['CSAM1']) }
+    )
+  })
+
+  it('gives the calculation every other action on the parcel, whatever its unit, but not the action itself', async () => {
+    const action = { code: 'CMOR1', quantity: 1 }
+    const agreement = { actionCode: 'BND1', quantity: 200, unit: 'm' }
+
+    await availableAreaFor(action, [agreement], [{ code: 'WBD1', quantity: 2 }])
+
+    const [, , , dataRequirements] = findMaximumAvailableArea.mock.calls[0]
+    expect(dataRequirements.actionCodesOnParcel).toEqual(
+      new Set(['BND1', 'WBD1'])
     )
   })
 

@@ -168,8 +168,62 @@ describe('Available area and supplements within their base actions', () => {
     expect(availableHa('AGF1_26', existing)).toBe(4.6109)
   })
 
-  test('leaves a supplement whose base actions are not on the parcel as any other action', () => {
+  test('leaves the supplement worked out as any other action when its base actions are not on the parcel', () => {
     expect(availableHa('GRH7_26', [ha('CAGF1', 4.6109)])).toBe(3.8798)
+  })
+
+  describe('an existing supplement without a base action on the parcel', () => {
+    const calculate = (target, existing, actionCodesOnParcel) =>
+      findMaximumAvailableArea(target, existing, compatibilityCheckFn, {
+        landCoverCodesForAppliedForAction: actionLandCovers[target],
+        landCoversForParcel: parcel,
+        landCoversForExistingActions: actionLandCovers,
+        landCoverToString: (code) => code,
+        baseCodesBySupplement,
+        actionCodesOnParcel
+      })
+
+    test.each([
+      { name: 'on its own', existing: [ha('SPM5_26', 1)] },
+      {
+        name: 'next to an action that is not its base',
+        existing: [ha('CAGF1', 1), ha('SPM5_26', 1)]
+      },
+      {
+        name: 'next to another supplement that has its base',
+        existing: [ha('CLIG3_26', 1), ha('GRH7_26', 1), ha('SPM5_26', 1)]
+      }
+    ])('does not fit, $name', ({ existing }) => {
+      const codes = new Set(existing.map((a) => a.actionCode))
+
+      expect(calculate('CLIG3_26', existing, codes)).toMatchObject({
+        feasible: false,
+        availableAreaSqm: 0
+      })
+    })
+
+    test('fits when the action worked out is its base action', () => {
+      const result = calculate(
+        'AGF1_26',
+        [ha('SPM5_26', 1)],
+        new Set(['SPM5_26'])
+      )
+
+      expect(result).toMatchObject({
+        feasible: true,
+        availableAreaHectares: 4.6109
+      })
+    })
+
+    test('fits when its base action is on the parcel but not measured by area', () => {
+      const result = calculate(
+        'CLIG3_26',
+        [ha('SPM5_26', 1)],
+        new Set(['SPM5_26', 'AGF1_26'])
+      )
+
+      expect(result.feasible).toBe(true)
+    })
   })
 
   describe('a supplement with several base actions on the parcel', () => {

@@ -77,6 +77,12 @@ export async function getAvailableArea(
     ...siblingActions
   ]
 
+  // Its base action may not be measured by area, so look among every action
+  const actionCodesOnParcel = new Set([
+    ...agreements.map((a) => a.actionCode),
+    ...landAction.actions.filter((a) => a !== action).map((a) => a.code)
+  ])
+
   const aacDataRequirements = await getAvailableAreaDataRequirements(
     action.code,
     landAction.sheetId,
@@ -90,7 +96,7 @@ export async function getAvailableArea(
     action.code,
     existingActions,
     compatibilityCheckFn,
-    { ...aacDataRequirements, baseCodesBySupplement }
+    { ...aacDataRequirements, baseCodesBySupplement, actionCodesOnParcel }
   )
 
   return {
