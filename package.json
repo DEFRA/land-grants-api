@@ -90,8 +90,8 @@
     "unzipper": "^0.12.5"
   },
   "devDependencies": {
-    "@babel/cli": "^8.1.7",
-    "@babel/core": "^8.1.7",
+    "@babel/cli": "^8.1.8",
+    "@babel/core": "^8.1.9",
     "@babel/preset-env": "^8.1.5",
     "@mapbox/vector-tile": "^3.0.0",
     "@types/node": "^24.19.5",
@@ -101,7 +101,7 @@
     "eslint-import-resolver-typescript": "^3.6.3",
     "eslint-plugin-import": "^2.30.0",
     "eslint-plugin-jsdoc": "63.3.3",
-    "knip": "^6.56.0",
+    "knip": "^6.57.0",
     "neostandard": "0.14.2",
     "nodemon": "^3.1.14",
     "nyc": "^18.0.0",
@@ -109,7 +109,7 @@
     "prettier": "^3.10.3",
     "tsx": "^4.23.16",
     "typescript": "^6.0.3",
-    "typescript-eslint": "8.75.0",
+    "typescript-eslint": "8.76.0",
     "vitest": "^5.0.3",
     "vitest-fetch-mock": "^0.4.5"
   },
