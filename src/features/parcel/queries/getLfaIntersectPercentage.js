@@ -1,14 +1,16 @@
-import { DATA_LAYER_TYPES } from '~/src/features/data-layers/constants/data_layer.js'
+import {
+  DATA_LAYER_TYPES,
+  LESS_FAVOURED_AREAS
+} from '~/src/features/data-layers/constants/data_layer.js'
 import { getIntersectPercentage } from '~/src/features/parcel/queries/getIntersectPercentage.js'
-
-const LFA_REF_CODES = ['D', 'S', 'M', 'MS', 'MD']
+import { lessFavouredAreaRefCodes } from '~/src/features/parcel/constants/less_favoured_areas.js'
 
 async function getLfaIntersectPercentage(sheetId, parcelId, db, logger) {
   return getIntersectPercentage(
     {
       sheetId,
       parcelId,
-      refCodes: LFA_REF_CODES,
+      refCodes: lessFavouredAreaRefCodes[LESS_FAVOURED_AREAS],
       dataLayerType: DATA_LAYER_TYPES.less_favoured_areas,
       operationName: 'Get LFA intersect percentage'
     },

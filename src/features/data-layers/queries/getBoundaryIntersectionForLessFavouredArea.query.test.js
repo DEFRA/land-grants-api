@@ -5,10 +5,9 @@ import {
   MOORLAND,
   SEVERELY_DISADVANTAGED_AREA
 } from '~/src/features/data-layers/constants/data_layer.js'
-import {
-  MOORLAND_REF_CODES,
-  SDA_REF_CODES
-} from '~/src/features/parcel/constants/less_favoured_areas.js'
+
+const MOORLAND_CODES = ['M', 'MS', 'MD']
+const SDA_CODES = ['S', 'MS']
 
 describe('getBoundaryIntersectionForLessFavouredArea', () => {
   const mockLogger = {
@@ -35,8 +34,8 @@ describe('getBoundaryIntersectionForLessFavouredArea', () => {
   })
 
   it.each([
-    [MOORLAND, MOORLAND_REF_CODES],
-    [SEVERELY_DISADVANTAGED_AREA, SDA_REF_CODES]
+    [MOORLAND, MOORLAND_CODES],
+    [SEVERELY_DISADVANTAGED_AREA, SDA_CODES]
   ])(
     'queries the less favoured areas layer with the %s ref codes',
     async (lessFavouredArea, expectedRefCodes) => {
